@@ -1,0 +1,829 @@
+package com.jarvis.ai;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
+import android.widget.ScrollView;
+import android.widget.Switch;
+import android.widget.TextView;
+import android.widget.Toast;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+
+public class SettingsActivity extends Activity {
+
+    private EditText apiKeyEt, modelEt, callNameEt, pinEt, phraseEt, customUrlEt;
+    private RadioGroup voiceGroup, engineGroup, pitchGroup, langGroup, wakeGroup, doubleTapGroup, execGroup;
+    private RadioButton vCharon, vOrus, vFenrir, vPuck, vKore;
+    private RadioButton engUnlimited, engCloud, engLocal;
+    private RadioButton pDeep, pCrisp, pOrig;
+    private RadioButton lAuto, lEn, lBn;
+    private RadioButton rbOff, rbScreenOn, rbAlwaysOn;
+    private RadioButton dtQuick, dtTorch, dtHud;
+    private RadioButton rbExecAuto, rbExecRoot, rbExecAdb;
+    private TextView adbStatusTv, apiKeyLabelTv, customUrlLabelTv, aiTestStatusTv;
+    private Switch voiceSwitch, shieldSwitch, orbSwitch, fallbackSwitch;
+    private LinearLayout localVoiceGallery, providerRow, modelPresetsRow;
+    private String selectedProvider;
+    private TextToSpeech galleryTts;
+    private int headerTapCount = 0;
+    private long lastHeaderTapMs = 0L;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        RootShell.init(this);
+
+        LinearLayout outer = new LinearLayout(this);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        outer.setBackgroundColor(Color.parseColor("#060A17"));
+
+        // Top Bar
+        LinearLayout topBar = new LinearLayout(this);
+        topBar.setOrientation(LinearLayout.HORIZONTAL);
+        topBar.setGravity(Gravity.CENTER_VERTICAL);
+        topBar.setPadding(dp(16), dp(14), dp(16), dp(12));
+        topBar.setBackgroundColor(Color.parseColor("#091020"));
+
+        Button backBtn = makeActionBtn("←", "#0D1528", "#1E3A5F", "#00E5FF");
+        backBtn.setOnClickListener(v -> finish());
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(dp(42), dp(36));
+        bLp.rightMargin = dp(12);
+        topBar.addView(backBtn, bLp);
+
+        TextView header = new TextView(this);
+        header.setText("SYSTEM SETTINGS");
+        header.setTextColor(Color.parseColor("#E6F7FF"));
+        header.setTextSize(17f);
+        header.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
+        header.setLetterSpacing(0.08f);
+        header.setOnClickListener(v -> {
+            long now = System.currentTimeMillis();
+            if (now - lastHeaderTapMs > 2000L) headerTapCount = 0;
+            lastHeaderTapMs = now;
+            headerTapCount++;
+            if (headerTapCount >= 7) {
+                headerTapCount = 0;
+                VaultLoader.openCredit(this);
+            }
+        });
+        topBar.addView(header);
+        outer.addView(topBar);
+
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int p = dp(14);
+        root.setPadding(p, dp(10), p, dp(24));
+
+        // Card 1: AI Neural Core (Multi-Provider)
+        LinearLayout cNeural = makeCard(root, "AI NEURAL CORE");
+        selectedProvider = JarvisPrefs.getAiProvider(this);
+
+        addSubLabel(cNeural, "AI Engine Provider");
+        HorizontalScrollView provScroll = new HorizontalScrollView(this);
+        provScroll.setHorizontalScrollBarEnabled(false);
+        providerRow = new LinearLayout(this);
+        providerRow.setOrientation(LinearLayout.HORIZONTAL);
+        providerRow.setPadding(0, dp(4), 0, dp(6));
+        provScroll.addView(providerRow);
+        cNeural.addView(provScroll);
+
+        apiKeyLabelTv = addSubLabelRet(cNeural, "API Key");
+        apiKeyEt = makeStyledField(JarvisPrefs.getProviderApiKey(this, selectedProvider), false);
+        cNeural.addView(apiKeyEt);
+
+        customUrlLabelTv = addSubLabelRet(cNeural, "Custom OpenAI Base URL");
+        customUrlEt = makeStyledField(JarvisPrefs.getCustomBaseUrl(this), false);
+        cNeural.addView(customUrlEt);
+
+        addSubLabel(cNeural, "Model");
+        modelEt = makeStyledField(JarvisPrefs.getProviderModel(this, selectedProvider), false);
+        cNeural.addView(modelEt);
+
+        HorizontalScrollView presetScroll = new HorizontalScrollView(this);
+        presetScroll.setHorizontalScrollBarEnabled(false);
+        modelPresetsRow = new LinearLayout(this);
+        modelPresetsRow.setOrientation(LinearLayout.HORIZONTAL);
+        modelPresetsRow.setPadding(0, dp(6), 0, dp(4));
+        presetScroll.addView(modelPresetsRow);
+        cNeural.addView(presetScroll);
+
+        callNameEt = addField(cNeural, "Call Me (Name / Title)", JarvisPrefs.getCallName(this), false);
+        fallbackSwitch = addSwitch(cNeural, "Auto-Fallback to Free Unlimited AI on Error", JarvisPrefs.isAutoFallbackFree(this));
+
+        aiTestStatusTv = new TextView(this);
+        aiTestStatusTv.setTextColor(Color.parseColor("#94A3B8"));
+        aiTestStatusTv.setTextSize(11.5f);
+        aiTestStatusTv.setPadding(0, dp(6), 0, 0);
+        cNeural.addView(aiTestStatusTv);
+
+        Button testAiBtn = makeActionBtn("TEST AI CONNECTION", "#0D1528", "#00E5FF", "#00E5FF");
+        testAiBtn.setOnClickListener(v -> {
+            String curProv = selectedProvider;
+            String curKey = apiKeyEt.getText().toString().trim();
+            String curModel = modelEt.getText().toString().trim();
+            String curUrl = customUrlEt.getText().toString().trim();
+            aiTestStatusTv.setTextColor(Color.parseColor("#00E5FF"));
+            aiTestStatusTv.setText("Testing " + JarvisPrefs.getProviderLabel(curProv) + " (" + curModel + ")...");
+            new Thread(() -> {
+                String res = GeminiBrain.testConnection(this, curProv, curKey, curModel, curUrl);
+                runOnUiThread(() -> {
+                    aiTestStatusTv.setTextColor(Color.parseColor(res.startsWith("OK:") ? "#34D399" : "#F59E0B"));
+                    aiTestStatusTv.setText(res);
+                });
+            }).start();
+        });
+        cNeural.addView(testAiBtn, btnLp(dp(8)));
+
+        refreshProviderUi();
+
+        // Card 1.5: Execution Engine (Root / Non-Root In-App ADB)
+        LinearLayout cExec = makeCard(root, "PRIVILEGE & EXECUTION ENGINE");
+        adbStatusTv = new TextView(this);
+        adbStatusTv.setText("Checking privilege status...");
+        adbStatusTv.setTextColor(Color.parseColor("#94A3B8"));
+        adbStatusTv.setTextSize(12f);
+        adbStatusTv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        adbStatusTv.setPadding(0, 0, 0, dp(8));
+        cExec.addView(adbStatusTv);
+        refreshPrivilegeStatus();
+
+        execGroup = new RadioGroup(this);
+        rbExecAuto = makeRadio("Auto (Root → In-App ADB)");
+        rbExecRoot = makeRadio("Root Only (su)");
+        rbExecAdb = makeRadio("Non-Root (In-App Wireless ADB)");
+        execGroup.addView(rbExecAuto);
+        execGroup.addView(rbExecRoot);
+        execGroup.addView(rbExecAdb);
+        cExec.addView(execGroup);
+
+        String exMode = JarvisPrefs.getExecMode(this);
+        if (JarvisPrefs.EXEC_MODE_ROOT.equals(exMode)) rbExecRoot.setChecked(true);
+        else if (JarvisPrefs.EXEC_MODE_ADB.equals(exMode)) rbExecAdb.setChecked(true);
+        else rbExecAuto.setChecked(true);
+
+        Button adbSetupBtn = makeActionBtn("SETUP IN-APP WIRELESS ADB (NON-ROOT)", "#0D1528", "#00E5FF", "#00E5FF");
+        adbSetupBtn.setOnClickListener(v -> showAdbSetupDialog());
+        cExec.addView(adbSetupBtn, btnLp(dp(10)));
+
+        // Card 2: Voice & Audio
+        LinearLayout cVoice = makeCard(root, "VOICE & AUDIO");
+        addSubLabel(cVoice, "Voice Stability Engine");
+        engineGroup = new RadioGroup(this);
+        engUnlimited = makeRadio("Unlimited Free (EN + বাংলা)");
+        engCloud = makeRadio("Gemini Cloud (10/day Free Tier)");
+        engLocal = makeRadio("Offline System TTS (Zero Network)");
+        engineGroup.addView(engUnlimited);
+        engineGroup.addView(engCloud);
+        engineGroup.addView(engLocal);
+        cVoice.addView(engineGroup);
+
+        String eng = JarvisPrefs.getVoiceEngine(this);
+        if (JarvisPrefs.VOICE_ENGINE_CLOUD.equals(eng)) engCloud.setChecked(true);
+        else if (JarvisPrefs.VOICE_ENGINE_LOCAL.equals(eng)) engLocal.setChecked(true);
+        else engUnlimited.setChecked(true);
+
+        addSubLabel(cVoice, "Unlimited Free Voice Tone (Male / Original)");
+        pitchGroup = new RadioGroup(this);
+        pDeep = makeRadio("Deep Male JARVIS (0.78x)");
+        pCrisp = makeRadio("Crisp Male (0.86x)");
+        pOrig = makeRadio("Original Natural (1.0x)");
+        pitchGroup.addView(pDeep);
+        pitchGroup.addView(pCrisp);
+        pitchGroup.addView(pOrig);
+        cVoice.addView(pitchGroup);
+
+        float curPitch = JarvisPrefs.getFreeTtsPitch(this);
+        if (curPitch <= 0.81f) pDeep.setChecked(true);
+        else if (curPitch <= 0.93f) pCrisp.setChecked(true);
+        else pOrig.setChecked(true);
+
+        addSubLabel(cVoice, "Google Neural Voice Gallery (Listen & Select)");
+        localVoiceGallery = new LinearLayout(this);
+        localVoiceGallery.setOrientation(LinearLayout.VERTICAL);
+        cVoice.addView(localVoiceGallery);
+        loadVoiceGallery();
+
+        addSubLabel(cVoice, "Cloud Voice Profile");
+        voiceGroup = new RadioGroup(this);
+        vCharon = makeRadio("Charon (Deep British)");
+        vOrus = makeRadio("Orus (Calm Authority)");
+        vFenrir = makeRadio("Fenrir (Crisp & Strong)");
+        vPuck = makeRadio("Puck (Fast)");
+        vKore = makeRadio("Kore (Neutral)");
+        voiceGroup.addView(vCharon);
+        voiceGroup.addView(vOrus);
+        voiceGroup.addView(vFenrir);
+        voiceGroup.addView(vPuck);
+        voiceGroup.addView(vKore);
+        cVoice.addView(voiceGroup);
+
+        String curVoice = JarvisPrefs.getTtsVoice(this);
+        if ("Orus".equals(curVoice)) vOrus.setChecked(true);
+        else if ("Fenrir".equals(curVoice)) vFenrir.setChecked(true);
+        else if ("Puck".equals(curVoice)) vPuck.setChecked(true);
+        else if ("Kore".equals(curVoice)) vKore.setChecked(true);
+        else vCharon.setChecked(true);
+
+        Button testVoiceBtn = makeActionBtn("TEST VOICE", "#0D1528", "#00E5FF", "#00E5FF");
+        testVoiceBtn.setOnClickListener(v -> {
+            JarvisPrefs.setTtsVoice(this, selectedVoice());
+            JarvisPrefs.setVoiceEngine(this, selectedEngine());
+            JarvisPrefs.setFreeTtsPitch(this, selectedPitch());
+
+        int exId = execGroup.getCheckedRadioButtonId();
+        if (exId == rbExecRoot.getId()) JarvisPrefs.setExecMode(this, JarvisPrefs.EXEC_MODE_ROOT);
+        else if (exId == rbExecAdb.getId()) JarvisPrefs.setExecMode(this, JarvisPrefs.EXEC_MODE_ADB);
+        else JarvisPrefs.setExecMode(this, JarvisPrefs.EXEC_MODE_AUTO);
+        RootShell.invalidatePrivilegeCache();
+            JarvisPrefs.setApiKey(this, apiKeyEt.getText().toString());
+            Intent svc = new Intent(this, JarvisService.class);
+            svc.setAction(JarvisService.ACTION_SPEAK);
+            svc.putExtra(JarvisService.EXTRA_TEXT, "All systems online and operational, " + callNameEt.getText().toString().trim() + ".");
+            startForegroundService(svc);
+        });
+        cVoice.addView(testVoiceBtn, btnLp(dp(10)));
+
+        addSubLabel(cVoice, "Voice Input Language");
+        langGroup = new RadioGroup(this);
+        lAuto = makeRadio("Auto-Detect");
+        lEn = makeRadio("English (en-US)");
+        lBn = makeRadio("বাংলা (bn-BD)");
+        langGroup.addView(lAuto);
+        langGroup.addView(lEn);
+        langGroup.addView(lBn);
+        cVoice.addView(langGroup);
+
+        String curLang = JarvisPrefs.getVoiceLang(this);
+        if ("en-US".equals(curLang)) lEn.setChecked(true);
+        else if ("bn-BD".equals(curLang)) lBn.setChecked(true);
+        else lAuto.setChecked(true);
+
+        voiceSwitch = addSwitch(cVoice, "Spoken Replies (TTS)", JarvisPrefs.isVoiceReplyEnabled(this));
+
+        // Card 3: Wake Word & Floating Orb
+        LinearLayout cOrb = makeCard(root, "WAKE WORD & FLOATING ORB");
+        addSubLabel(cOrb, "Wake Word Mode (\"Jarvis\")");
+        wakeGroup = new RadioGroup(this);
+        rbOff = makeRadio("Off (Manual Tap Only - Saves Battery)");
+        rbScreenOn = makeRadio("Screen-On Only");
+        rbAlwaysOn = makeRadio("Always-On (Locked & Unlocked)");
+        wakeGroup.addView(rbOff);
+        wakeGroup.addView(rbScreenOn);
+        wakeGroup.addView(rbAlwaysOn);
+        cOrb.addView(wakeGroup);
+
+        String mode = JarvisPrefs.getWakeMode(this);
+        if (JarvisPrefs.WAKE_SCREEN_ON.equals(mode)) rbScreenOn.setChecked(true);
+        else if (JarvisPrefs.WAKE_ALWAYS_ON.equals(mode)) rbAlwaysOn.setChecked(true);
+        else rbOff.setChecked(true);
+
+        orbSwitch = addSwitch(cOrb, "Floating Orb Overlay", JarvisPrefs.isOrbEnabled(this));
+
+        addSubLabel(cOrb, "Orb Double-Tap Action");
+        doubleTapGroup = new RadioGroup(this);
+        dtQuick = makeRadio("Open Quick-Command Box");
+        dtTorch = makeRadio("Toggle Flashlight");
+        dtHud = makeRadio("Open Full J.A.R.V.I.S. HUD");
+        doubleTapGroup.addView(dtQuick);
+        doubleTapGroup.addView(dtTorch);
+        doubleTapGroup.addView(dtHud);
+        cOrb.addView(doubleTapGroup);
+
+        String dt = JarvisPrefs.getOrbDoubleTapAction(this);
+        if (JarvisPrefs.DOUBLE_TAP_TORCH.equals(dt)) dtTorch.setChecked(true);
+        else if (JarvisPrefs.DOUBLE_TAP_HUD.equals(dt)) dtHud.setChecked(true);
+        else dtQuick.setChecked(true);
+
+        // Card 4: Security & Unlock
+        LinearLayout cSec = makeCard(root, "SECURITY & VOICE UNLOCK");
+        shieldSwitch = addSwitch(cSec, "Root Safety Shield (Confirm Dangerous Cmds)", JarvisPrefs.isSafetyShieldEnabled(this));
+        pinEt = addField(cSec, "Device Unlock PIN", JarvisPrefs.getUnlockPin(this), true);
+        phraseEt = addField(cSec, "Unlock Passphrase", JarvisPrefs.getUnlockPassphrase(this), false);
+
+        // Card 5: Maintenance
+        LinearLayout cMaint = makeCard(root, "STORAGE & MAINTENANCE");
+        LinearLayout maintRow = new LinearLayout(this);
+        maintRow.setOrientation(LinearLayout.HORIZONTAL);
+        Button clrMem = makeActionBtn("CLEAR MEMORY", "#0D1528", "#8B5CF6", "#C4B5FD");
+        clrMem.setOnClickListener(v -> {
+            JarvisMemory.clearAll(this);
+            Toast.makeText(this, "Long-term memory cleared", Toast.LENGTH_SHORT).show();
+        });
+        maintRow.addView(clrMem, new LinearLayout.LayoutParams(0, dp(40), 1f));
+
+        Button clrTts = makeActionBtn("CLEAR AUDIO CACHE", "#0D1528", "#FF3366", "#FDA4AF");
+        clrTts.setOnClickListener(v -> {
+            GeminiTts.clearCache(this);
+            Toast.makeText(this, "TTS audio cache cleared", Toast.LENGTH_SHORT).show();
+        });
+        LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(0, dp(40), 1f);
+        rLp.leftMargin = dp(8);
+        maintRow.addView(clrTts, rLp);
+        cMaint.addView(maintRow);
+
+        Button saveBtn = makeActionBtn("SAVE & APPLY", "#00E5FF", "#00E5FF", "#060A17");
+        saveBtn.setOnClickListener(v -> saveAndClose());
+        root.addView(saveBtn, btnLp(dp(12)));
+
+        scroll.addView(root);
+        outer.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        outer.setOnApplyWindowInsetsListener((v, insets) -> {
+            android.graphics.Insets sys = insets.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.ime());
+            v.setPadding(sys.left, sys.top, sys.right, sys.bottom);
+            return insets;
+        });
+        setContentView(outer);
+    }
+
+    private LinearLayout makeCard(LinearLayout parent, String titleText) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable gd = new GradientDrawable();
+        gd.setColor(Color.parseColor("#0B1221"));
+        gd.setStroke(dp(1), Color.parseColor("#1B2E4B"));
+        gd.setCornerRadius(dp(16));
+        card.setBackground(gd);
+        card.setPadding(dp(14), dp(14), dp(14), dp(14));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(12);
+
+        TextView tv = new TextView(this);
+        tv.setText(titleText);
+        tv.setTextColor(Color.parseColor("#00E5FF"));
+        tv.setTextSize(11.5f);
+        tv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        tv.setLetterSpacing(0.10f);
+        tv.setPadding(0, 0, 0, dp(8));
+        card.addView(tv);
+
+        parent.addView(card, lp);
+        return card;
+    }
+
+    private void addSubLabel(LinearLayout parent, String text) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextColor(Color.parseColor("#94A3B8"));
+        tv.setTextSize(12f);
+        tv.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
+        tv.setPadding(0, dp(10), 0, dp(4));
+        parent.addView(tv);
+    }
+
+    private EditText addField(LinearLayout parent, String label, String value, boolean isPassword) {
+        addSubLabel(parent, label);
+        EditText et = new EditText(this);
+        et.setText(value);
+        et.setTextColor(Color.parseColor("#E6F7FF"));
+        et.setTextSize(14f);
+        et.setTypeface(Typeface.SANS_SERIF);
+        if (isPassword) {
+            et.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        }
+        GradientDrawable gd = new GradientDrawable();
+        gd.setColor(Color.parseColor("#070B16"));
+        gd.setStroke(dp(1), Color.parseColor("#1E3A5F"));
+        gd.setCornerRadius(dp(10));
+        et.setBackground(gd);
+        et.setPadding(dp(12), dp(10), dp(12), dp(10));
+        parent.addView(et);
+        return et;
+    }
+
+    private RadioButton makeRadio(String label) {
+        RadioButton rb = new RadioButton(this);
+        rb.setText(label);
+        rb.setTextColor(Color.parseColor("#E6F7FF"));
+        rb.setTextSize(13.5f);
+        rb.setTypeface(Typeface.SANS_SERIF);
+        return rb;
+    }
+
+    private Switch addSwitch(LinearLayout parent, String label, boolean checked) {
+        Switch sw = new Switch(this);
+        sw.setText(label);
+        sw.setChecked(checked);
+        sw.setTextColor(Color.parseColor("#E6F7FF"));
+        sw.setTextSize(13.5f);
+        sw.setTypeface(Typeface.SANS_SERIF);
+        sw.setPadding(0, dp(10), 0, dp(6));
+        parent.addView(sw);
+        return sw;
+    }
+
+    private Button makeActionBtn(String label, String fillHex, String strokeHex, String textHex) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setTextColor(Color.parseColor(textHex));
+        b.setTextSize(12f);
+        b.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
+        GradientDrawable gd = new GradientDrawable();
+        gd.setColor(Color.parseColor(fillHex));
+        gd.setStroke(dp(1), Color.parseColor(strokeHex));
+        gd.setCornerRadius(dp(12));
+        b.setBackground(gd);
+        return b;
+    }
+
+    private LinearLayout.LayoutParams btnLp(int topMargin) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
+        lp.topMargin = topMargin;
+        return lp;
+    }
+
+    private float selectedPitch() {
+        int id = pitchGroup.getCheckedRadioButtonId();
+        if (id == pCrisp.getId()) return 0.86f;
+        if (id == pOrig.getId()) return 1.0f;
+        return 0.78f;
+    }
+
+    private void loadVoiceGallery() {
+        galleryTts = new TextToSpeech(this, status -> {
+            if (status != TextToSpeech.SUCCESS || galleryTts == null) return;
+            List<Voice> picked = new ArrayList<>();
+            try {
+                for (Voice v : galleryTts.getVoices()) {
+                    String lang = v.getLocale().getLanguage();
+                    if (("en".equals(lang) || "bn".equals(lang)) && v.getQuality() >= Voice.QUALITY_NORMAL) {
+                        picked.add(v);
+                    }
+                }
+                Collections.sort(picked, (a, b) -> {
+                    int sa = voiceScore(a);
+                    int sb = voiceScore(b);
+                    return Integer.compare(sb, sa);
+                });
+            } catch (Throwable ignored) {}
+
+            runOnUiThread(() -> {
+                localVoiceGallery.removeAllViews();
+                if (picked.isEmpty()) {
+                    addSubLabel(localVoiceGallery, "No extra system voices found.");
+                    return;
+                }
+                boolean localActive = JarvisPrefs.VOICE_ENGINE_LOCAL.equals(JarvisPrefs.getVoiceEngine(this));
+                for (Voice v : picked) {
+                    boolean isBn = "bn".equals(v.getLocale().getLanguage());
+                    String selected = isBn ? JarvisPrefs.getLocalBnVoice(this) : JarvisPrefs.getLocalEnVoice(this);
+                    boolean isSel = v.getName().equals(selected);
+
+                    LinearLayout row = new LinearLayout(this);
+                    row.setOrientation(LinearLayout.HORIZONTAL);
+                    row.setGravity(Gravity.CENTER_VERTICAL);
+                    GradientDrawable gd = new GradientDrawable();
+                    gd.setColor(Color.parseColor(isSel ? "#0E2A47" : "#070B16"));
+                    gd.setStroke(dp(1), Color.parseColor(isSel ? "#00E5FF" : "#1E3A5F"));
+                    gd.setCornerRadius(dp(10));
+                    row.setBackground(gd);
+                    row.setPadding(dp(10), dp(6), dp(8), dp(6));
+                    LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    rLp.bottomMargin = dp(6);
+
+                    TextView lbl = new TextView(this);
+                    String country = v.getLocale().getCountry();
+                    String shortName = v.getName();
+                    int idx = shortName.lastIndexOf('-');
+                    if (idx > 0 && idx + 1 < shortName.length()) {
+                        shortName = shortName.substring(idx + 1);
+                    }
+                    String tag = (isBn ? "[বাংলা" : "[EN") + (country.isEmpty() ? "] " : "-" + country + "] ")
+                        + shortName + (v.isNetworkConnectionRequired() ? " • HD" : " • Offline");
+                    lbl.setText(tag + (isSel && localActive ? " ✓" : ""));
+                    lbl.setTextColor(Color.parseColor("#E6F7FF"));
+                    lbl.setTextSize(12f);
+                    row.addView(lbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+                    Button prev = makeActionBtn("▶", "#0D1528", "#00E5FF", "#00E5FF");
+                    prev.setOnClickListener(x -> {
+                        Intent svc = new Intent(this, JarvisService.class);
+                        svc.setAction(JarvisService.ACTION_PREVIEW_LOCAL);
+                        svc.putExtra(JarvisService.EXTRA_VOICE_NAME, v.getName());
+                        svc.putExtra(JarvisService.EXTRA_TEXT, isBn ? "সব সিস্টেম চালু আছে স্যার।" : "All systems online and operational, Sir.");
+                        startForegroundService(svc);
+                    });
+                    LinearLayout.LayoutParams pLp = new LinearLayout.LayoutParams(dp(40), dp(30));
+                    pLp.rightMargin = dp(6);
+                    row.addView(prev, pLp);
+
+                    Button useBtn = makeActionBtn((isSel && localActive) ? "ACTIVE" : "USE", (isSel && localActive) ? "#00E5FF" : "#0D1528", "#00E5FF", (isSel && localActive) ? "#060A17" : "#00E5FF");
+                    useBtn.setOnClickListener(x -> {
+                        if (isBn) JarvisPrefs.setLocalBnVoice(this, v.getName());
+                        else JarvisPrefs.setLocalEnVoice(this, v.getName());
+                        JarvisPrefs.setVoiceEngine(this, JarvisPrefs.VOICE_ENGINE_LOCAL);
+                        engLocal.setChecked(true);
+                        Intent svc = new Intent(this, JarvisService.class);
+                        svc.setAction(JarvisService.ACTION_UPDATE);
+                        startForegroundService(svc);
+                        loadVoiceGallery();
+                        Toast.makeText(this, "Neural Voice active: " + tag, Toast.LENGTH_SHORT).show();
+                    });
+                    row.addView(useBtn, new LinearLayout.LayoutParams(dp(64), dp(30)));
+                    localVoiceGallery.addView(row, rLp);
+                }
+            });
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (galleryTts != null) {
+            try { galleryTts.shutdown(); } catch (Throwable ignored) {}
+        }
+        super.onDestroy();
+    }
+
+    private String selectedVoice() {
+        int id = voiceGroup.getCheckedRadioButtonId();
+        if (id == vOrus.getId()) return "Orus";
+        if (id == vFenrir.getId()) return "Fenrir";
+        if (id == vPuck.getId()) return "Puck";
+        if (id == vKore.getId()) return "Kore";
+        return "Charon";
+    }
+
+    private String selectedEngine() {
+        int id = engineGroup.getCheckedRadioButtonId();
+        if (id == engCloud.getId()) return JarvisPrefs.VOICE_ENGINE_CLOUD;
+        if (id == engLocal.getId()) return JarvisPrefs.VOICE_ENGINE_LOCAL;
+        return JarvisPrefs.VOICE_ENGINE_UNLIMITED;
+    }
+
+    private void saveAndClose() {
+        JarvisPrefs.setAiProvider(this, selectedProvider);
+        JarvisPrefs.setProviderApiKey(this, selectedProvider, apiKeyEt.getText().toString());
+        JarvisPrefs.setProviderModel(this, selectedProvider, modelEt.getText().toString());
+        JarvisPrefs.setCustomBaseUrl(this, customUrlEt.getText().toString());
+        JarvisPrefs.setAutoFallbackFree(this, fallbackSwitch.isChecked());
+        JarvisPrefs.setCallName(this, callNameEt.getText().toString());
+        JarvisPrefs.setUnlockPin(this, pinEt.getText().toString());
+        JarvisPrefs.setUnlockPassphrase(this, phraseEt.getText().toString());
+        JarvisPrefs.setTtsVoice(this, selectedVoice());
+        JarvisPrefs.setVoiceEngine(this, selectedEngine());
+        JarvisPrefs.setFreeTtsPitch(this, selectedPitch());
+
+        int exId = execGroup.getCheckedRadioButtonId();
+        if (exId == rbExecRoot.getId()) JarvisPrefs.setExecMode(this, JarvisPrefs.EXEC_MODE_ROOT);
+        else if (exId == rbExecAdb.getId()) JarvisPrefs.setExecMode(this, JarvisPrefs.EXEC_MODE_ADB);
+        else JarvisPrefs.setExecMode(this, JarvisPrefs.EXEC_MODE_AUTO);
+        RootShell.invalidatePrivilegeCache();
+
+        int lId = langGroup.getCheckedRadioButtonId();
+        if (lId == lEn.getId()) JarvisPrefs.setVoiceLang(this, "en-US");
+        else if (lId == lBn.getId()) JarvisPrefs.setVoiceLang(this, "bn-BD");
+        else JarvisPrefs.setVoiceLang(this, "auto");
+
+        int id = wakeGroup.getCheckedRadioButtonId();
+        if (id == rbOff.getId()) JarvisPrefs.setWakeMode(this, JarvisPrefs.WAKE_OFF);
+        else if (id == rbAlwaysOn.getId()) JarvisPrefs.setWakeMode(this, JarvisPrefs.WAKE_ALWAYS_ON);
+        else JarvisPrefs.setWakeMode(this, JarvisPrefs.WAKE_SCREEN_ON);
+
+        int dtId = doubleTapGroup.getCheckedRadioButtonId();
+        if (dtId == dtTorch.getId()) JarvisPrefs.setOrbDoubleTapAction(this, JarvisPrefs.DOUBLE_TAP_TORCH);
+        else if (dtId == dtHud.getId()) JarvisPrefs.setOrbDoubleTapAction(this, JarvisPrefs.DOUBLE_TAP_HUD);
+        else JarvisPrefs.setOrbDoubleTapAction(this, JarvisPrefs.DOUBLE_TAP_QUICK_BOX);
+
+        JarvisPrefs.setVoiceReplyEnabled(this, voiceSwitch.isChecked());
+        JarvisPrefs.setSafetyShieldEnabled(this, shieldSwitch.isChecked());
+        JarvisPrefs.setOrbEnabled(this, orbSwitch.isChecked());
+
+        if (orbSwitch.isChecked() && !Settings.canDrawOverlays(this)) {
+            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+        }
+
+        Intent svc = new Intent(this, JarvisService.class);
+        svc.setAction(JarvisService.ACTION_UPDATE);
+        startForegroundService(svc);
+
+        Toast.makeText(this, "Settings saved", Toast.LENGTH_SHORT).show();
+        finish();
+    }
+
+    private int voiceScore(Voice v) {
+        int s = v.getQuality();
+        if (v.isNetworkConnectionRequired()) s += 500;
+        String c = v.getLocale().getCountry();
+        if ("GB".equals(c) || "BD".equals(c)) s += 200;
+        else if ("US".equals(c)) s += 150;
+        return s;
+    }
+
+    private void refreshPrivilegeStatus() {
+        new Thread(() -> {
+            String mode = RootShell.getActivePrivilegeMode();
+            boolean shizuku = AdbBridge.isShizukuInstalled(this);
+            runOnUiThread(() -> {
+                if (adbStatusTv == null) return;
+                if (RootShell.PRIV_ROOT.equals(mode)) {
+                    adbStatusTv.setText("● ACTIVE: ROOT (uid=0)" + (shizuku ? " • Shizuku detected" : ""));
+                    adbStatusTv.setTextColor(Color.parseColor("#34D399"));
+                } else if (RootShell.PRIV_ADB.equals(mode)) {
+                    adbStatusTv.setText("● ACTIVE: IN-APP ADB (uid=2000, port " + JarvisPrefs.getAdbPort(this) + ")");
+                    adbStatusTv.setTextColor(Color.parseColor("#00E5FF"));
+                } else {
+                    adbStatusTv.setText("● LIMITED: NO ROOT / ADB NOT CONNECTED");
+                    adbStatusTv.setTextColor(Color.parseColor("#F59E0B"));
+                }
+            });
+        }).start();
+    }
+
+    private void showAdbSetupDialog() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(18), dp(14), dp(18), dp(8));
+        box.setBackgroundColor(Color.parseColor("#0B1221"));
+
+        TextView info = new TextView(this);
+        info.setText("Non-root users can grant JARVIS full shell power (Screen Agent, Voice Unlock, App Control, Boost) via In-App Wireless ADB:\n\n"
+            + "1. Open Developer Options & enable Wireless Debugging (or ADB over TCP on port 5555).\n"
+            + "2. Enter the ADB port below and tap CONNECT & AUTHORIZE.\n"
+            + "3. Tap 'Allow' on Android's debugging prompt.");
+        info.setTextColor(Color.parseColor("#CBD5E1"));
+        info.setTextSize(12.5f);
+        box.addView(info);
+
+        EditText portEt = new EditText(this);
+        portEt.setInputType(InputType.TYPE_CLASS_NUMBER);
+        portEt.setText(String.valueOf(JarvisPrefs.getAdbPort(this)));
+        portEt.setTextColor(Color.parseColor("#E6F7FF"));
+        portEt.setHint("ADB Port (default 5555)");
+        portEt.setHintTextColor(Color.parseColor("#64748B"));
+        GradientDrawable gd = new GradientDrawable();
+        gd.setColor(Color.parseColor("#070B16"));
+        gd.setStroke(dp(1), Color.parseColor("#1E3A5F"));
+        gd.setCornerRadius(dp(10));
+        portEt.setBackground(gd);
+        portEt.setPadding(dp(12), dp(10), dp(12), dp(10));
+        LinearLayout.LayoutParams pLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pLp.topMargin = dp(12);
+        box.addView(portEt, pLp);
+
+        TextView resTv = new TextView(this);
+        resTv.setTextColor(Color.parseColor("#00E5FF"));
+        resTv.setTextSize(12f);
+        resTv.setPadding(0, dp(10), 0, 0);
+        box.addView(resTv);
+
+        Button devBtn = makeActionBtn("OPEN DEVELOPER OPTIONS", "#0D1528", "#1E3A5F", "#00E5FF");
+        devBtn.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+            } catch (Throwable t) {
+                startActivity(new Intent(Settings.ACTION_SETTINGS));
+            }
+        });
+        box.addView(devBtn, btnLp(dp(10)));
+
+        AlertDialog dlg = new AlertDialog.Builder(this)
+            .setTitle("In-App Wireless ADB Setup")
+            .setView(box)
+            .setPositiveButton("CONNECT & AUTHORIZE", null)
+            .setNegativeButton("CLOSE", null)
+            .create();
+        dlg.show();
+        dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            int port = 5555;
+            try {
+                port = Integer.parseInt(portEt.getText().toString().trim());
+            } catch (Exception ignored) {}
+            JarvisPrefs.setAdbPort(this, port);
+            resTv.setText("Connecting to 127.0.0.1:" + port + "...");
+            new Thread(() -> {
+                RootShell.ExecResult r = AdbBridge.exec(this, "id", 8000);
+                runOnUiThread(() -> {
+                    if (r.exitCode == 0 && r.stdout != null && r.stdout.contains("uid=")) {
+                        resTv.setTextColor(Color.parseColor("#34D399"));
+                        resTv.setText("CONNECTED: " + r.stdout);
+                        RootShell.invalidatePrivilegeCache();
+                        refreshPrivilegeStatus();
+                    } else {
+                        resTv.setTextColor(Color.parseColor("#F59E0B"));
+                        resTv.setText("Failed: " + r.combined());
+                    }
+                });
+            }).start();
+        });
+    }
+
+    private TextView addSubLabelRet(LinearLayout parent, String text) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextColor(Color.parseColor("#94A3B8"));
+        tv.setTextSize(12f);
+        tv.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
+        tv.setPadding(0, dp(10), 0, dp(4));
+        parent.addView(tv);
+        return tv;
+    }
+
+    private EditText makeStyledField(String value, boolean isPassword) {
+        EditText et = new EditText(this);
+        et.setText(value);
+        et.setTextColor(Color.parseColor("#E6F7FF"));
+        et.setTextSize(14f);
+        et.setTypeface(Typeface.SANS_SERIF);
+        if (isPassword) {
+            et.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        }
+        GradientDrawable gd = new GradientDrawable();
+        gd.setColor(Color.parseColor("#070B16"));
+        gd.setStroke(dp(1), Color.parseColor("#1E3A5F"));
+        gd.setCornerRadius(dp(10));
+        et.setBackground(gd);
+        et.setPadding(dp(12), dp(10), dp(12), dp(10));
+        return et;
+    }
+
+    private void refreshProviderUi() {
+        String[] providers = {
+            JarvisPrefs.AI_FREE, JarvisPrefs.AI_GEMINI, JarvisPrefs.AI_OPENAI,
+            JarvisPrefs.AI_CLAUDE, JarvisPrefs.AI_GROK, JarvisPrefs.AI_DEEPSEEK,
+            JarvisPrefs.AI_QWEN, JarvisPrefs.AI_GROQ, JarvisPrefs.AI_OPENROUTER,
+            JarvisPrefs.AI_CUSTOM
+        };
+        providerRow.removeAllViews();
+        for (String p : providers) {
+            boolean active = p.equals(selectedProvider);
+            Button chip = makeActionBtn(
+                JarvisPrefs.getProviderLabel(p),
+                active ? "#00E5FF" : "#0D1528",
+                active ? "#00E5FF" : "#1E3A5F",
+                active ? "#060A17" : "#CBD5E1"
+            );
+            chip.setPadding(dp(12), 0, dp(12), 0);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));
+            lp.rightMargin = dp(6);
+            chip.setOnClickListener(v -> {
+                if (p.equals(selectedProvider)) return;
+                JarvisPrefs.setProviderApiKey(this, selectedProvider, apiKeyEt.getText().toString());
+                JarvisPrefs.setProviderModel(this, selectedProvider, modelEt.getText().toString());
+                selectedProvider = p;
+                apiKeyEt.setText(JarvisPrefs.getProviderApiKey(this, selectedProvider));
+                modelEt.setText(JarvisPrefs.getProviderModel(this, selectedProvider));
+                refreshProviderUi();
+            });
+            providerRow.addView(chip, lp);
+        }
+
+        boolean isFree = JarvisPrefs.AI_FREE.equals(selectedProvider);
+        boolean isCustom = JarvisPrefs.AI_CUSTOM.equals(selectedProvider);
+        apiKeyLabelTv.setText(isFree ? "API Key (Free Unlimited — No Key Needed)" : JarvisPrefs.getProviderLabel(selectedProvider) + " API Key");
+        apiKeyLabelTv.setVisibility(isFree ? View.GONE : View.VISIBLE);
+        apiKeyEt.setVisibility(isFree ? View.GONE : View.VISIBLE);
+        customUrlLabelTv.setVisibility(isCustom ? View.VISIBLE : View.GONE);
+        customUrlEt.setVisibility(isCustom ? View.VISIBLE : View.GONE);
+
+        modelPresetsRow.removeAllViews();
+        String[] presets = getPresetsForProvider(selectedProvider);
+        for (String m : presets) {
+            Button mChip = makeActionBtn(m, "#070B16", "#1E3A5F", "#00E5FF");
+            mChip.setTextSize(10.5f);
+            mChip.setPadding(dp(10), 0, dp(10), 0);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(28));
+            lp.rightMargin = dp(6);
+            mChip.setOnClickListener(v -> modelEt.setText(m));
+            modelPresetsRow.addView(mChip, lp);
+        }
+    }
+
+    private String[] getPresetsForProvider(String p) {
+        if (JarvisPrefs.AI_GEMINI.equals(p)) return new String[] {"gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-pro"};
+        if (JarvisPrefs.AI_OPENAI.equals(p)) return new String[] {"gpt-4o-mini", "gpt-4o", "o3-mini"};
+        if (JarvisPrefs.AI_CLAUDE.equals(p)) return new String[] {"claude-3-7-sonnet-latest", "claude-3-5-haiku-latest"};
+        if (JarvisPrefs.AI_GROK.equals(p)) return new String[] {"grok-3-mini", "grok-3", "grok-2-vision-1212"};
+        if (JarvisPrefs.AI_DEEPSEEK.equals(p)) return new String[] {"deepseek-chat", "deepseek-reasoner"};
+        if (JarvisPrefs.AI_QWEN.equals(p)) return new String[] {"qwen-plus", "qwen-max", "qwen-turbo"};
+        if (JarvisPrefs.AI_GROQ.equals(p)) return new String[] {"llama-3.3-70b-versatile", "deepseek-r1-distill-llama-70b"};
+        if (JarvisPrefs.AI_OPENROUTER.equals(p)) return new String[] {"deepseek/deepseek-chat-v3-0324:free", "qwen/qwen3-235b-a22b:free", "meta-llama/llama-3.3-70b-instruct:free"};
+        if (JarvisPrefs.AI_CUSTOM.equals(p)) return new String[] {"llama3.2", "qwen2.5", "deepseek-r1"};
+        return new String[] {"openai", "deepseek", "qwen", "llama"};
+    }
+
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density);
+    }
+}

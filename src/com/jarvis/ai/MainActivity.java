@@ -1,0 +1,782 @@
+package com.jarvis.ai;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.view.Gravity;
+import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+public class MainActivity extends Activity {
+
+    private static final int REQ_PERMS = 1002;
+
+    private ArcReactorView reactorView;
+    private TextView stateLabel;
+    private TextView rootBadge, subTitleTv;
+    private TextView cpuCard, ramCard, batCard;
+    private LinearLayout chatContainer;
+    private ScrollView logScroll;
+    private EditText inputBox;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private boolean rootAvailable = false;
+    private SpeechRecognizer inAppRecognizer;
+    private boolean inAppListening = false;
+
+    private final BroadcastReceiver serviceReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            String type = intent.getStringExtra(JarvisService.EXTRA_EVENT_TYPE);
+            String text = intent.getStringExtra(JarvisService.EXTRA_TEXT);
+            if ("WAKE".equals(type)) {
+                reactorView.setState(ArcReactorView.State.LISTENING);
+                reactorView.setActiveNode("VOICE");
+                stateLabel.setText("LISTENING // WAKE DETECTED");
+            } else if ("USER".equals(type) && text != null) {
+                appendLog("YOU", text, "#38BDF8");
+            } else if ("AGENT".equals(type) && text != null) {
+                reactorView.setState(ArcReactorView.State.THINKING);
+                reactorView.setActiveNode("VISION");
+                appendLog("AGENT", text, "#A855F7");
+            } else if ("JARVIS".equals(type) && text != null) {
+                appendLog("J.A.R.V.I.S.", text, "#00F0FF");
+                reactorView.setState(ArcReactorView.State.STANDBY);
+                stateLabel.setText("SYSTEM ONLINE // TAP CORE TO SPEAK");
+            }
+        }
+    };
+
+    private final Runnable telemetryTicker = new Runnable() {
+        @Override
+        public void run() {
+            updateTelemetry();
+            handler.postDelayed(this, 3000);
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        RootShell.init(this);
+        buildCyberpunkHud();
+        requestNeededPermissions();
+
+        new Thread(() -> {
+            String priv = RootShell.getActivePrivilegeMode();
+            rootAvailable = !RootShell.PRIV_NONE.equals(priv);
+            if (rootAvailable) {
+                RootShell.grantSystemPermissionsSelf(this);
+            }
+            runOnUiThread(() -> {
+                applyPrivilegeBadge(priv);
+                startJarvisService();
+            });
+        }).start();
+
+        appendLog("J.A.R.V.I.S.", "All systems initialized and ready, " + JarvisPrefs.getCallName(this) + ".", "#00F0FF");
+    }
+
+    private void applyPrivilegeBadge(String priv) {
+        if (rootBadge == null) return;
+        if (RootShell.PRIV_ROOT.equals(priv)) {
+            rootBadge.setText("● ROOT");
+            rootBadge.setTextColor(Color.parseColor("#00E699"));
+            rootBadge.setBackground(cyberBox("#081C18", "#00E699", 1, 14));
+        } else if (RootShell.PRIV_ADB.equals(priv)) {
+            rootBadge.setText("● IN-APP ADB");
+            rootBadge.setTextColor(Color.parseColor("#00E5FF"));
+            rootBadge.setBackground(cyberBox("#091B2E", "#00E5FF", 1, 14));
+        } else {
+            rootBadge.setText("● NO PRIV");
+            rootBadge.setTextColor(Color.parseColor("#FF3366"));
+            rootBadge.setBackground(cyberBox("#220A14", "#FF3366", 1, 14));
+        }
+    }
+
+    private void buildCyberpunkHud() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Color.parseColor("#060A17"));
+        int pad = dp(14);
+        root.setPadding(pad, dp(10), pad, pad);
+
+        // Top Header Bar
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+
+        LinearLayout titleCol = new LinearLayout(this);
+        titleCol.setOrientation(LinearLayout.VERTICAL);
+
+        TextView title = new TextView(this);
+        title.setText("J.A.R.V.I.S.");
+        title.setTextColor(Color.parseColor("#E6F7FF"));
+        title.setTextSize(19f);
+        title.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
+        title.setLetterSpacing(0.12f);
+        titleCol.addView(title);
+
+        subTitleTv = new TextView(this);
+        subTitleTv.setText("NEURAL CORE • " + JarvisPrefs.getProviderLabel(JarvisPrefs.getAiProvider(this)));
+        subTitleTv.setTextColor(Color.parseColor("#00E5FF"));
+        subTitleTv.setTextSize(9.5f);
+        subTitleTv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        subTitleTv.setLetterSpacing(0.14f);
+        titleCol.addView(subTitleTv);
+
+        header.addView(titleCol, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        rootBadge = new TextView(this);
+        rootBadge.setText("● CHECKING");
+        rootBadge.setTextColor(Color.parseColor("#FACC15"));
+        rootBadge.setTextSize(10.5f);
+        rootBadge.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        rootBadge.setPadding(dp(10), dp(5), dp(10), dp(5));
+        rootBadge.setBackground(cyberBox("#0D1528", "#1E3A5F", 1, 14));
+        header.addView(rootBadge);
+
+        Button settingsBtn = new Button(this);
+        settingsBtn.setText("⚙ SETTINGS");
+        settingsBtn.setTextColor(Color.parseColor("#E6F7FF"));
+        settingsBtn.setTextSize(10.5f);
+        settingsBtn.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
+        settingsBtn.setPadding(dp(12), 0, dp(12), 0);
+        settingsBtn.setBackground(cyberBox("#0D1528", "#00E5FF", 1, 14));
+        LinearLayout.LayoutParams cfgLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(34));
+        cfgLp.leftMargin = dp(8);
+        settingsBtn.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        header.addView(settingsBtn, cfgLp);
+
+        root.addView(header);
+
+        // Neon gradient divider line
+        View div = new View(this);
+        GradientDrawable divGrad = new GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            new int[]{Color.TRANSPARENT, Color.parseColor("#00E5FF"), Color.parseColor("#8B5CF6"), Color.TRANSPARENT}
+        );
+        div.setBackground(divGrad);
+        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1));
+        divLp.topMargin = dp(8);
+        root.addView(div, divLp);
+
+        // Sleek Telemetry Strip
+        LinearLayout telRow = new LinearLayout(this);
+        telRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams telLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        telLp.topMargin = dp(8);
+
+        cpuCard = makeTelemetryCard("CPU\n-- MHz", "#00E5FF");
+        ramCard = makeTelemetryCard("RAM\n-- / --", "#8B5CF6");
+        batCard = makeTelemetryCard("POWER\n--%", "#00E699");
+
+        telRow.addView(cpuCard, cardLp(0));
+        telRow.addView(ramCard, cardLp(dp(8)));
+        telRow.addView(batCard, cardLp(dp(8)));
+        root.addView(telRow, telLp);
+
+        // Arc Reactor & Reasoning-Graph Centerpiece
+        reactorView = new ArcReactorView(this);
+        LinearLayout.LayoutParams arcLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(210));
+        arcLp.gravity = Gravity.CENTER_HORIZONTAL;
+        arcLp.topMargin = dp(2);
+        reactorView.setOnCoreClickListener(this::startVoiceInput);
+        reactorView.setOnNodeClickListener(this::showNodeOverview);
+        root.addView(reactorView, arcLp);
+
+        stateLabel = new TextView(this);
+        stateLabel.setText("SYSTEM ONLINE // TAP CORE TO SPEAK");
+        stateLabel.setTextColor(Color.parseColor("#7DD3FC"));
+        stateLabel.setTextSize(10.5f);
+        stateLabel.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        stateLabel.setGravity(Gravity.CENTER);
+        root.addView(stateLabel);
+
+        // Quick Action Pills
+        HorizontalScrollView chipScroll = new HorizontalScrollView(this);
+        chipScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout.LayoutParams chipScrollLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        chipScrollLp.topMargin = dp(8);
+
+        LinearLayout chipRow = new LinearLayout(this);
+        chipRow.setOrientation(LinearLayout.HORIZONTAL);
+        addChip(chipRow, "BRIEF", () -> {
+            appendLog("YOU", "Daily Briefing", "#38BDF8");
+            reactorView.setState(ArcReactorView.State.THINKING);
+            reactorView.setActiveNode("TOOLS");
+            stateLabel.setText("GENERATING BRIEFING...");
+            new Thread(() -> {
+                String brief = GeminiBrain.generateBriefing(this);
+                runOnUiThread(() -> {
+                    appendLog("J.A.R.V.I.S.", brief, "#00F0FF");
+                    speakIfEnabled(brief);
+                    reactorView.setState(ArcReactorView.State.STANDBY);
+                    stateLabel.setText("SYSTEM ONLINE // TAP CORE TO SPEAK");
+                });
+            }).start();
+        });
+        addChip(chipRow, "NEWS", () -> submitCommand("Search latest top world and tech news today"));
+        addChip(chipRow, "WEATHER", () -> submitCommand("What is the weather right now?"));
+        addChip(chipRow, "MEM", () -> appendLog("MEMORY", JarvisMemory.getSummary(this), "#A855F7"));
+        addChip(chipRow, "BOOST", () -> {
+            appendLog("ROOT $", "am kill-all && drop_caches", "#00E699");
+            new Thread(() -> {
+                RootShell.exec("am kill-all && sync && echo 3 > /proc/sys/vm/drop_caches", 5000);
+                runOnUiThread(() -> {
+                    appendLog("J.A.R.V.I.S.", "Background memory optimized.", "#00F0FF");
+                    speakIfEnabled("Background memory optimized.");
+                });
+            }).start();
+        });
+        addChip(chipRow, "SYS CHECK", () -> submitCommand("battery status"));
+        addChip(chipRow, "WIFI ON", () -> submitCommand("wifi on"));
+        addChip(chipRow, "WIFI OFF", () -> submitCommand("wifi off"));
+        addChip(chipRow, "TORCH ON", () -> submitCommand("torch on"));
+        addChip(chipRow, "TORCH OFF", () -> submitCommand("torch off"));
+        addChip(chipRow, "CLEAR", () -> {
+            chatContainer.removeAllViews();
+            GeminiBrain.clearHistory();
+            appendLog("J.A.R.V.I.S.", "Console cleared, " + JarvisPrefs.getCallName(this) + ".", "#00F0FF");
+        });
+        chipScroll.addView(chipRow);
+        root.addView(chipScroll, chipScrollLp);
+
+        // Chat Bubble Feed
+        logScroll = new ScrollView(this);
+        logScroll.setBackground(cyberBox("#091020", "#1B2E4B", 1, 16));
+        logScroll.setPadding(dp(10), dp(10), dp(10), dp(10));
+        logScroll.setVerticalScrollBarEnabled(false);
+        LinearLayout.LayoutParams logLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+        logLp.topMargin = dp(8);
+
+        chatContainer = new LinearLayout(this);
+        chatContainer.setOrientation(LinearLayout.VERTICAL);
+        chatContainer.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b != ob) {
+                logScroll.post(() -> logScroll.smoothScrollTo(0, b));
+            }
+        });
+        logScroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if ((b - t) != (ob - ot)) {
+                logScroll.postDelayed(() -> logScroll.smoothScrollTo(0, chatContainer.getBottom()), 50);
+            }
+        });
+        logScroll.addView(chatContainer, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        root.addView(logScroll, logLp);
+
+        // Modern Pill Input Dock
+        LinearLayout inputBar = new LinearLayout(this);
+        inputBar.setOrientation(LinearLayout.HORIZONTAL);
+        inputBar.setGravity(Gravity.CENTER_VERTICAL);
+        inputBar.setBackground(cyberBox("#0D1528", "#1E3A5F", 1, 24));
+        inputBar.setPadding(dp(14), dp(5), dp(6), dp(5));
+        LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        barLp.topMargin = dp(10);
+
+        inputBox = new EditText(this);
+        inputBox.setHint("Ask J.A.R.V.I.S. anything...");
+        inputBox.setHintTextColor(Color.parseColor("#547292"));
+        inputBox.setTextColor(Color.parseColor("#E6F7FF"));
+        inputBox.setTextSize(14f);
+        inputBox.setTypeface(Typeface.SANS_SERIF);
+        inputBox.setBackground(null);
+        inputBox.setPadding(0, dp(6), dp(8), dp(6));
+        inputBox.setImeOptions(EditorInfo.IME_ACTION_SEND);
+        inputBox.setSingleLine(true);
+        inputBox.setOnEditorActionListener((v, actionId, event) -> {
+            sendFromInput();
+            return true;
+        });
+        inputBox.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) {
+                logScroll.postDelayed(() -> logScroll.smoothScrollTo(0, chatContainer.getBottom()), 250);
+            }
+        });
+        inputBar.addView(inputBox, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        Button micBtn = new Button(this);
+        micBtn.setText("MIC");
+        micBtn.setTextColor(Color.parseColor("#060A17"));
+        micBtn.setTextSize(11f);
+        micBtn.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
+        micBtn.setBackground(cyberBox("#00E5FF", "#00E5FF", 1, 18));
+        micBtn.setPadding(0, 0, 0, 0);
+        LinearLayout.LayoutParams micLp = new LinearLayout.LayoutParams(dp(48), dp(36));
+        micLp.rightMargin = dp(6);
+        micBtn.setOnClickListener(v -> startVoiceInput());
+        inputBar.addView(micBtn, micLp);
+
+        Button sendBtn = new Button(this);
+        sendBtn.setText("➤");
+        sendBtn.setTextColor(Color.parseColor("#00E5FF"));
+        sendBtn.setTextSize(15f);
+        sendBtn.setBackground(cyberBox("#10213D", "#00E5FF", 1, 18));
+        sendBtn.setPadding(0, 0, 0, 0);
+        LinearLayout.LayoutParams sendLp = new LinearLayout.LayoutParams(dp(44), dp(36));
+        sendBtn.setOnClickListener(v -> sendFromInput());
+        inputBar.addView(sendBtn, sendLp);
+
+        root.addView(inputBar, barLp);
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            android.graphics.Insets sys = insets.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.ime());
+            v.setPadding(pad + sys.left, dp(10) + sys.top, pad + sys.right, pad + sys.bottom);
+            return insets;
+        });
+        setContentView(root);
+    }
+
+    private TextView makeTelemetryCard(String text, String accentHex) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextColor(Color.parseColor("#E6F7FF"));
+        tv.setTextSize(11f);
+        tv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        tv.setGravity(Gravity.CENTER);
+        tv.setLineSpacing(2f, 1.15f);
+        tv.setPadding(dp(8), dp(9), dp(8), dp(9));
+        GradientDrawable gd = new GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{Color.parseColor("#111C33"), Color.parseColor("#0A1020")}
+        );
+        gd.setStroke(dp(1), Color.parseColor(accentHex));
+        gd.setAlpha(235);
+        gd.setCornerRadius(dp(14));
+        tv.setBackground(gd);
+        return tv;
+    }
+
+    private LinearLayout.LayoutParams cardLp(int leftMargin) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        lp.leftMargin = leftMargin;
+        return lp;
+    }
+
+    private void addChip(LinearLayout parent, String label, Runnable action) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setTextColor(Color.parseColor("#7DD3FC"));
+        b.setTextSize(10.5f);
+        b.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
+        b.setBackground(cyberBox("#0D1528", "#1E3A5F", 1, 16));
+        b.setPadding(dp(12), 0, dp(12), 0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(32));
+        lp.rightMargin = dp(6);
+        b.setOnClickListener(v -> action.run());
+        parent.addView(b, lp);
+    }
+
+    private GradientDrawable cyberBox(String fillHex, String strokeHex, int strokeDp, int radiusDp) {
+        GradientDrawable gd = new GradientDrawable();
+        gd.setColor(Color.parseColor(fillHex));
+        gd.setStroke(dp(strokeDp), Color.parseColor(strokeHex));
+        gd.setCornerRadius(dp(radiusDp));
+        return gd;
+    }
+
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density);
+    }
+
+    private void sendFromInput() {
+        String txt = inputBox.getText().toString().trim();
+        if (txt.isEmpty()) return;
+        inputBox.setText("");
+        submitCommand(txt);
+    }
+
+    private void submitCommand(String text) {
+        appendLog("YOU", text, "#38BDF8");
+        reactorView.setState(ArcReactorView.State.THINKING);
+        reactorView.setActiveNode("NEURAL");
+        stateLabel.setText("PROCESSING // NEURAL CORE");
+
+        new Thread(() -> {
+            String offline = RootShell.tryOfflineCommand(this, text);
+            if (offline != null) {
+                runOnUiThread(() -> {
+                    appendLog("J.A.R.V.I.S.", offline, "#00F0FF");
+                    speakIfEnabled(offline);
+                    reactorView.setState(ArcReactorView.State.STANDBY);
+                    stateLabel.setText("SYSTEM ONLINE // TAP CORE TO SPEAK");
+                });
+                return;
+            }
+
+            GeminiBrain.BrainResponse resp = GeminiBrain.ask(this, text);
+            if (resp.isAgentMode) {
+                String goal = (resp.agentGoal != null && !resp.agentGoal.isEmpty()) ? resp.agentGoal : text;
+                runOnUiThread(() -> {
+                    appendLog("J.A.R.V.I.S.", resp.reply, "#00F0FF");
+                    speakIfEnabled(resp.reply);
+                    Intent ag = new Intent(this, JarvisService.class);
+                    ag.setAction(JarvisService.ACTION_RUN_AGENT);
+                    ag.putExtra(JarvisService.EXTRA_TEXT, goal);
+                    startService(ag);
+                });
+                return;
+            }
+            boolean hasDanger = false;
+            for (String c : resp.commands) {
+                if (RootShell.isDangerousCommand(c)) hasDanger = true;
+            }
+
+            if ((resp.requiresConfirm || hasDanger) && !resp.commands.isEmpty() && JarvisPrefs.isSafetyShieldEnabled(this)) {
+                runOnUiThread(() -> showDangerDialog(resp));
+            } else {
+                executeCommandsAndFinish(resp);
+            }
+        }).start();
+    }
+
+    private void executeCommandsAndFinish(GeminiBrain.BrainResponse resp) {
+        StringBuilder cmdOut = new StringBuilder();
+        for (String c : resp.commands) {
+            runOnUiThread(() -> {
+                reactorView.setActiveNode("ROOT");
+                appendLog("ROOT $", c, "#00E699");
+            });
+            RootShell.ExecResult res = RootShell.exec(c, 10000);
+            String out = res.combined();
+            if (!out.isEmpty()) cmdOut.append(out).append("\n");
+        }
+        runOnUiThread(() -> {
+            appendLog("J.A.R.V.I.S.", resp.reply, "#00F0FF");
+            if (cmdOut.length() > 0) {
+                appendLog("OUTPUT", cmdOut.toString().trim(), "#94A3B8");
+            }
+            speakIfEnabled(resp.reply);
+            reactorView.setState(ArcReactorView.State.STANDBY);
+            stateLabel.setText("SYSTEM ONLINE // TAP CORE TO SPEAK");
+        });
+    }
+
+    private void showNodeOverview(String nodeId) {
+        String title = "NODE // " + nodeId;
+        String body;
+        String actionLabel = "OK";
+        Runnable action = null;
+
+        switch (nodeId) {
+            case "NEURAL":
+                body = "Model: " + JarvisPrefs.getModel(this) +
+                       "\nFallback: gemini-3.5-flash -> gemini-2.5-flash-lite" +
+                       "\nAPI Key: " + (JarvisPrefs.getApiKey(this).isEmpty() ? "NOT SET" : "CONFIGURED");
+                actionLabel = "CLEAR CTX";
+                action = () -> {
+                    GeminiBrain.clearHistory();
+                    appendLog("NEURAL", "Conversation context reset.", "#00F0FF");
+                };
+                break;
+            case "ROOT":
+                RootShell.Telemetry t = RootShell.getTelemetry(this);
+                body = "Root Status: " + (rootAvailable ? "ACTIVE (uid=0)" : "DENIED") +
+                       "\nCPU: " + t.cpuFreqMhz + " MHz" +
+                       "\nRAM: " + t.ramUsedMb + " / " + t.ramTotalMb + " MB" +
+                       "\nPower: " + t.batteryPct + "% (" + String.format(Locale.US, "%.1f°C", t.batteryTempC) + ")";
+                actionLabel = "SYS CHECK";
+                action = () -> submitCommand("battery status");
+                break;
+            case "VISION":
+                body = "Engine: Root-First Hybrid + UIAutomator + Screenshot\nMax Steps: 15\nUnicode Paste Typing: ENABLED";
+                actionLabel = "SCAN SCREEN";
+                action = () -> submitCommand("Summarize what is currently on my screen");
+                break;
+            case "MEMORY":
+                body = JarvisMemory.getSummary(this);
+                break;
+            case "TOOLS":
+                body = "Active Tools:\n- Real-Time Google Search\n- Live Weather (wttr.in)\n- Alarm Reminders\n- Daily Briefing";
+                actionLabel = "BRIEFING";
+                action = () -> {
+                    appendLog("YOU", "Daily Briefing", "#38BDF8");
+                    new Thread(() -> {
+                        String brief = GeminiBrain.generateBriefing(this);
+                        runOnUiThread(() -> {
+                            appendLog("J.A.R.V.I.S.", brief, "#00F0FF");
+                            speakIfEnabled(brief);
+                        });
+                    }).start();
+                };
+                break;
+            case "VOICE":
+                body = "Engine: " + JarvisPrefs.getVoiceEngine(this) +
+                       "\nWake Mode: " + JarvisPrefs.getWakeMode(this) +
+                       "\nLanguage: " + JarvisPrefs.getVoiceLang(this);
+                actionLabel = "SETTINGS";
+                action = () -> startActivity(new Intent(this, SettingsActivity.class));
+                break;
+            default:
+                body = "Subsystem online.";
+                break;
+        }
+
+        AlertDialog.Builder dlg = new AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(body)
+            .setNegativeButton("CLOSE", null);
+        if (action != null) {
+            final Runnable run = action;
+            dlg.setPositiveButton(actionLabel, (d, w) -> run.run());
+        }
+        dlg.show();
+    }
+
+    private void showDangerDialog(GeminiBrain.BrainResponse resp) {
+        reactorView.setState(ArcReactorView.State.ALERT);
+        stateLabel.setText("SAFETY SHIELD // CONFIRMATION REQUIRED");
+
+        StringBuilder sb = new StringBuilder();
+        sb.append(resp.reply).append("\n\nCommands:\n");
+        for (String c : resp.commands) sb.append("$ ").append(c).append("\n");
+
+        new AlertDialog.Builder(this)
+            .setTitle("ROOT SAFETY SHIELD")
+            .setMessage(sb.toString())
+            .setPositiveButton("EXECUTE", (d, w) -> new Thread(() -> executeCommandsAndFinish(resp)).start())
+            .setNegativeButton("ABORT", (d, w) -> {
+                appendLog("SHIELD", "Command execution aborted by user.", "#FF3366");
+                reactorView.setState(ArcReactorView.State.STANDBY);
+                stateLabel.setText("SYSTEM ONLINE // TAP CORE TO SPEAK");
+            })
+            .show();
+    }
+
+    private void speakIfEnabled(String text) {
+        if (!JarvisPrefs.isVoiceReplyEnabled(this)) return;
+        Intent i = new Intent(this, JarvisService.class);
+        i.setAction(JarvisService.ACTION_SPEAK);
+        i.putExtra(JarvisService.EXTRA_TEXT, text);
+        startService(i);
+    }
+
+    private void startVoiceInput() {
+        if (GeminiTts.isSpeaking()) {
+            GeminiTts.stop();
+            reactorView.setState(ArcReactorView.State.STANDBY);
+            stateLabel.setText("SPEECH INTERRUPTED // TAP CORE TO SPEAK");
+            return;
+        }
+        if (inAppListening) {
+            stopInAppListening();
+            return;
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            appendLog("ERROR", "Speech recognizer unavailable on device.", "#FF3366");
+            return;
+        }
+        stopInAppListening();
+        inAppListening = true;
+        reactorView.setState(ArcReactorView.State.LISTENING);
+        reactorView.setActiveNode("VOICE");
+        stateLabel.setText("LISTENING // SPEAK NOW");
+
+        try {
+            inAppRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            inAppRecognizer.setRecognitionListener(new RecognitionListener() {
+                @Override public void onReadyForSpeech(Bundle params) {}
+                @Override public void onBeginningOfSpeech() {}
+                @Override public void onBufferReceived(byte[] buffer) {}
+                @Override public void onEndOfSpeech() { reactorView.setAudioLevel(0f); }
+                @Override public void onEvent(int eventType, Bundle params) {}
+
+                @Override
+                public void onRmsChanged(float rmsdB) {
+                    float norm = Math.max(0f, Math.min(1f, (rmsdB + 2f) / 10f));
+                    reactorView.setAudioLevel(norm);
+                }
+
+                @Override
+                public void onPartialResults(Bundle partialResults) {
+                    ArrayList<String> part = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (part != null && !part.isEmpty()) {
+                        stateLabel.setText("HEARING: " + part.get(0));
+                    }
+                }
+
+                @Override
+                public void onError(int error) {
+                    stopInAppListening();
+                    stateLabel.setText("SYSTEM ONLINE // TAP CORE TO SPEAK");
+                }
+
+                @Override
+                public void onResults(Bundle results) {
+                    ArrayList<String> res = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    stopInAppListening();
+                    if (res != null && !res.isEmpty()) {
+                        submitCommand(res.get(0));
+                    } else {
+                        stateLabel.setText("SYSTEM ONLINE // TAP CORE TO SPEAK");
+                    }
+                }
+            });
+
+            Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+            String lang = JarvisPrefs.getVoiceLang(this);
+            if (!"auto".equals(lang)) {
+                intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
+            }
+            inAppRecognizer.startListening(intent);
+        } catch (Throwable t) {
+            stopInAppListening();
+            appendLog("ERROR", "Mic error: " + t.getMessage(), "#FF3366");
+        }
+    }
+
+    private void stopInAppListening() {
+        inAppListening = false;
+        if (inAppRecognizer != null) {
+            try { inAppRecognizer.destroy(); } catch (Throwable ignored) {}
+            inAppRecognizer = null;
+        }
+        reactorView.setAudioLevel(0f);
+        if (reactorView.getState() == ArcReactorView.State.LISTENING) {
+            reactorView.setState(ArcReactorView.State.STANDBY);
+        }
+    }
+
+    private void appendLog(String tag, String msg, String hexColor) {
+        String time = new SimpleDateFormat("HH:mm", Locale.US).format(new Date());
+        boolean isUser = "YOU".equals(tag);
+        boolean isCode = "ROOT $".equals(tag) || "OUTPUT".equals(tag);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setGravity(isUser ? Gravity.END : Gravity.START);
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rowLp.bottomMargin = dp(8);
+
+        LinearLayout bubble = new LinearLayout(this);
+        bubble.setOrientation(LinearLayout.VERTICAL);
+        bubble.setPadding(dp(12), dp(8), dp(12), dp(8));
+
+        if (isUser) {
+            bubble.setBackground(cyberBox("#0E2A47", "#00E5FF", 1, 14));
+        } else if (isCode) {
+            bubble.setBackground(cyberBox("#060A14", "#00E699", 1, 10));
+        } else if ("AGENT".equals(tag)) {
+            bubble.setBackground(cyberBox("#181030", "#8B5CF6", 1, 12));
+        } else {
+            bubble.setBackground(cyberBox("#0D172B", "#1E3A5F", 1, 14));
+        }
+
+        TextView head = new TextView(this);
+        head.setText(tag + " • " + time);
+        head.setTextColor(Color.parseColor(hexColor));
+        head.setTextSize(9.5f);
+        head.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        bubble.addView(head);
+
+        TextView body = new TextView(this);
+        body.setText(msg);
+        body.setTextColor(Color.parseColor(isCode ? "#A7F3D0" : "#E6F7FF"));
+        body.setTextSize(isCode ? 11.5f : 13.5f);
+        body.setTypeface(isCode ? Typeface.MONOSPACE : Typeface.SANS_SERIF);
+        body.setLineSpacing(3f, 1.15f);
+        body.setTextIsSelectable(true);
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        bLp.topMargin = dp(3);
+        bubble.addView(body, bLp);
+
+        LinearLayout.LayoutParams bubLp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        if (isUser) bubLp.leftMargin = dp(42);
+        else bubLp.rightMargin = dp(24);
+        row.addView(bubble, bubLp);
+
+        if (chatContainer.getChildCount() > 80) {
+            chatContainer.removeViewAt(0);
+        }
+        chatContainer.addView(row, rowLp);
+        logScroll.postDelayed(() -> logScroll.smoothScrollTo(0, chatContainer.getBottom()), 40);
+    }
+
+    private void updateTelemetry() {
+        new Thread(() -> {
+            RootShell.Telemetry t = RootShell.getTelemetry(this);
+            runOnUiThread(() -> {
+                cpuCard.setText("CPU\n" + t.cpuFreqMhz + " MHz");
+                ramCard.setText("RAM\n" + t.ramUsedMb + "/" + t.ramTotalMb + "M");
+                batCard.setText("POWER\n" + t.batteryPct + "% • " + String.format(Locale.US, "%.0f°C", t.batteryTempC));
+            });
+        }).start();
+    }
+
+    private void requestNeededPermissions() {
+        List<String> perms = new ArrayList<>();
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            perms.add(Manifest.permission.RECORD_AUDIO);
+        }
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            perms.add(Manifest.permission.POST_NOTIFICATIONS);
+        }
+        if (!perms.isEmpty()) {
+            requestPermissions(perms.toArray(new String[0]), REQ_PERMS);
+        }
+    }
+
+    private void startJarvisService() {
+        Intent i = new Intent(this, JarvisService.class);
+        i.setAction(JarvisService.ACTION_UPDATE);
+        startForegroundService(i);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        IntentFilter f = new IntentFilter(JarvisService.ACTION_EVENT);
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(serviceReceiver, f, RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(serviceReceiver, f);
+        }
+        handler.post(telemetryTicker);
+        if (subTitleTv != null) {
+            subTitleTv.setText("NEURAL CORE • " + JarvisPrefs.getProviderLabel(JarvisPrefs.getAiProvider(this)));
+        }
+        new Thread(() -> {
+            String priv = RootShell.getActivePrivilegeMode();
+            rootAvailable = !RootShell.PRIV_NONE.equals(priv);
+            runOnUiThread(() -> applyPrivilegeBadge(priv));
+        }).start();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        stopInAppListening();
+        try { unregisterReceiver(serviceReceiver); } catch (Throwable ignored) {}
+        handler.removeCallbacks(telemetryTicker);
+    }
+}

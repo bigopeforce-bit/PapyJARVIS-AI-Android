@@ -1,0 +1,273 @@
+package com.jarvis.ai;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+public final class JarvisPrefs {
+    private static final String PREF_NAME = "jarvis_config";
+
+    public static final String WAKE_OFF = "OFF";
+    public static final String WAKE_SCREEN_ON = "SCREEN_ON";
+    public static final String WAKE_ALWAYS_ON = "ALWAYS_ON";
+
+    public static final String DOUBLE_TAP_QUICK_BOX = "QUICK_BOX";
+    public static final String DOUBLE_TAP_TORCH = "TORCH";
+    public static final String DOUBLE_TAP_HUD = "HUD";
+
+    public static final String VOICE_ENGINE_UNLIMITED = "UNLIMITED";
+    public static final String VOICE_ENGINE_CLOUD = "CLOUD";
+    public static final String VOICE_ENGINE_LOCAL = "LOCAL";
+
+    public static final String EXEC_MODE_AUTO = "AUTO";
+    public static final String EXEC_MODE_ROOT = "ROOT";
+    public static final String EXEC_MODE_ADB = "ADB";
+
+    public static final String AI_FREE = "FREE";
+    public static final String AI_GEMINI = "GEMINI";
+    public static final String AI_OPENAI = "OPENAI";
+    public static final String AI_CLAUDE = "CLAUDE";
+    public static final String AI_GROK = "GROK";
+    public static final String AI_DEEPSEEK = "DEEPSEEK";
+    public static final String AI_QWEN = "QWEN";
+    public static final String AI_GROQ = "GROQ";
+    public static final String AI_OPENROUTER = "OPENROUTER";
+    public static final String AI_CUSTOM = "CUSTOM";
+
+    private static SharedPreferences prefs(Context ctx) {
+        return ctx.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+    }
+
+    public static String getApiKey(Context ctx) {
+        return prefs(ctx).getString("api_key", "").trim();
+    }
+
+    public static void setApiKey(Context ctx, String key) {
+        prefs(ctx).edit().putString("api_key", key == null ? "" : key.trim()).apply();
+    }
+
+    public static String getModel(Context ctx) {
+        String m = prefs(ctx).getString("model", "gemini-3.5-flash-lite");
+        if (m == null || m.trim().isEmpty() || "gemini-2.5-flash".equals(m.trim())) {
+            return "gemini-3.5-flash-lite";
+        }
+        return m.trim();
+    }
+
+    public static void setModel(Context ctx, String model) {
+        prefs(ctx).edit().putString("model", model == null || model.isEmpty() ? "gemini-3.5-flash-lite" : model.trim()).apply();
+    }
+
+    public static String getTtsVoice(Context ctx) {
+        return prefs(ctx).getString("tts_voice", "Charon");
+    }
+
+    public static String getVoiceEngine(Context ctx) {
+        return prefs(ctx).getString("voice_engine", VOICE_ENGINE_UNLIMITED);
+    }
+
+    public static void setVoiceEngine(Context ctx, String eng) {
+        prefs(ctx).edit().putString("voice_engine", eng).apply();
+    }
+
+    public static float getFreeTtsPitch(Context ctx) {
+        return prefs(ctx).getFloat("free_tts_pitch", 0.78f);
+    }
+
+    public static void setFreeTtsPitch(Context ctx, float pitch) {
+        prefs(ctx).edit().putFloat("free_tts_pitch", pitch).apply();
+    }
+
+    public static String getLocalEnVoice(Context ctx) {
+        return prefs(ctx).getString("local_en_voice", "");
+    }
+
+    public static void setLocalEnVoice(Context ctx, String name) {
+        prefs(ctx).edit().putString("local_en_voice", name == null ? "" : name).apply();
+    }
+
+    public static String getLocalBnVoice(Context ctx) {
+        return prefs(ctx).getString("local_bn_voice", "");
+    }
+
+    public static void setLocalBnVoice(Context ctx, String name) {
+        prefs(ctx).edit().putString("local_bn_voice", name == null ? "" : name).apply();
+    }
+
+    public static void setTtsVoice(Context ctx, String voice) {
+        prefs(ctx).edit().putString("tts_voice", voice == null || voice.isEmpty() ? "Charon" : voice.trim()).apply();
+    }
+
+    public static String getVoiceLang(Context ctx) {
+        return prefs(ctx).getString("voice_lang", "auto");
+    }
+
+    public static void setVoiceLang(Context ctx, String lang) {
+        prefs(ctx).edit().putString("voice_lang", lang == null || lang.isEmpty() ? "auto" : lang).apply();
+    }
+
+    public static String getCallName(Context ctx) {
+        String n = prefs(ctx).getString("call_name", "Sir").trim();
+        return n.isEmpty() ? "Sir" : n;
+    }
+
+    public static void setCallName(Context ctx, String name) {
+        String n = (name == null || name.trim().isEmpty()) ? "Sir" : name.trim();
+        prefs(ctx).edit().putString("call_name", n).apply();
+    }
+
+    public static String getOrbDoubleTapAction(Context ctx) {
+        return prefs(ctx).getString("orb_double_tap", DOUBLE_TAP_QUICK_BOX);
+    }
+
+    public static void setOrbDoubleTapAction(Context ctx, String act) {
+        prefs(ctx).edit().putString("orb_double_tap", act).apply();
+    }
+
+    public static String getWakeMode(Context ctx) {
+        return prefs(ctx).getString("wake_mode", WAKE_OFF);
+    }
+
+    public static void setWakeMode(Context ctx, String mode) {
+        prefs(ctx).edit().putString("wake_mode", mode).apply();
+    }
+
+    public static boolean isVoiceReplyEnabled(Context ctx) {
+        return prefs(ctx).getBoolean("voice_reply", true);
+    }
+
+    public static void setVoiceReplyEnabled(Context ctx, boolean enabled) {
+        prefs(ctx).edit().putBoolean("voice_reply", enabled).apply();
+    }
+
+    public static boolean isSafetyShieldEnabled(Context ctx) {
+        return prefs(ctx).getBoolean("safety_shield", true);
+    }
+
+    public static void setSafetyShieldEnabled(Context ctx, boolean enabled) {
+        prefs(ctx).edit().putBoolean("safety_shield", enabled).apply();
+    }
+
+    public static boolean isOrbEnabled(Context ctx) {
+        return prefs(ctx).getBoolean("orb_enabled", false);
+    }
+
+    public static void setOrbEnabled(Context ctx, boolean enabled) {
+        prefs(ctx).edit().putBoolean("orb_enabled", enabled).apply();
+    }
+
+    public static String getUnlockPin(Context ctx) {
+        return prefs(ctx).getString("unlock_pin", "");
+    }
+
+    public static void setUnlockPin(Context ctx, String pin) {
+        prefs(ctx).edit().putString("unlock_pin", pin == null ? "" : pin.trim()).apply();
+    }
+
+    public static String getUnlockPassphrase(Context ctx) {
+        return prefs(ctx).getString("unlock_passphrase", "unlock my phone");
+    }
+
+    public static void setUnlockPassphrase(Context ctx, String phrase) {
+        String val = (phrase == null || phrase.trim().isEmpty()) ? "unlock my phone" : phrase.trim().toLowerCase();
+        prefs(ctx).edit().putString("unlock_passphrase", val).apply();
+    }
+
+    public static String getExecMode(Context ctx) {
+        return prefs(ctx).getString("exec_mode", EXEC_MODE_AUTO);
+    }
+
+    public static void setExecMode(Context ctx, String mode) {
+        if (mode == null) mode = EXEC_MODE_AUTO;
+        prefs(ctx).edit().putString("exec_mode", mode).apply();
+    }
+
+    public static int getAdbPort(Context ctx) {
+        return prefs(ctx).getInt("adb_port", 5555);
+    }
+
+    public static void setAdbPort(Context ctx, int port) {
+        if (port <= 0 || port > 65535) port = 5555;
+        prefs(ctx).edit().putInt("adb_port", port).apply();
+    }
+
+    public static String getAiProvider(Context ctx) {
+        String p = prefs(ctx).getString("ai_provider", null);
+        if (p != null) return p;
+        return getApiKey(ctx).isEmpty() ? AI_FREE : AI_GEMINI;
+    }
+
+    public static void setAiProvider(Context ctx, String provider) {
+        prefs(ctx).edit().putString("ai_provider", provider == null ? AI_FREE : provider).apply();
+    }
+
+    public static String getDefaultModelForProvider(String provider) {
+        if (AI_GEMINI.equals(provider)) return "gemini-3.5-flash-lite";
+        if (AI_OPENAI.equals(provider)) return "gpt-4o-mini";
+        if (AI_CLAUDE.equals(provider)) return "claude-3-7-sonnet-latest";
+        if (AI_GROK.equals(provider)) return "grok-3-mini";
+        if (AI_DEEPSEEK.equals(provider)) return "deepseek-chat";
+        if (AI_QWEN.equals(provider)) return "qwen-plus";
+        if (AI_GROQ.equals(provider)) return "llama-3.3-70b-versatile";
+        if (AI_OPENROUTER.equals(provider)) return "deepseek/deepseek-chat-v3-0324:free";
+        if (AI_CUSTOM.equals(provider)) return "llama3.2";
+        return "openai";
+    }
+
+    public static String getProviderApiKey(Context ctx, String provider) {
+        if (AI_GEMINI.equals(provider)) return getApiKey(ctx);
+        if (AI_FREE.equals(provider)) return "";
+        return prefs(ctx).getString("api_key_" + provider, "");
+    }
+
+    public static void setProviderApiKey(Context ctx, String provider, String key) {
+        if (AI_GEMINI.equals(provider)) {
+            setApiKey(ctx, key);
+            return;
+        }
+        prefs(ctx).edit().putString("api_key_" + provider, key == null ? "" : key.trim()).apply();
+    }
+
+    public static String getProviderModel(Context ctx, String provider) {
+        if (AI_GEMINI.equals(provider)) return getModel(ctx);
+        String m = prefs(ctx).getString("model_" + provider, "");
+        return m.isEmpty() ? getDefaultModelForProvider(provider) : m;
+    }
+
+    public static void setProviderModel(Context ctx, String provider, String model) {
+        if (AI_GEMINI.equals(provider)) {
+            setModel(ctx, model);
+            return;
+        }
+        String val = (model == null || model.trim().isEmpty()) ? getDefaultModelForProvider(provider) : model.trim();
+        prefs(ctx).edit().putString("model_" + provider, val).apply();
+    }
+
+    public static String getCustomBaseUrl(Context ctx) {
+        return prefs(ctx).getString("custom_base_url", "http://127.0.0.1:11434/v1/chat/completions");
+    }
+
+    public static void setCustomBaseUrl(Context ctx, String url) {
+        prefs(ctx).edit().putString("custom_base_url", url == null ? "" : url.trim()).apply();
+    }
+
+    public static boolean isAutoFallbackFree(Context ctx) {
+        return prefs(ctx).getBoolean("auto_fallback_free", true);
+    }
+
+    public static void setAutoFallbackFree(Context ctx, boolean enabled) {
+        prefs(ctx).edit().putBoolean("auto_fallback_free", enabled).apply();
+    }
+
+    public static String getProviderLabel(String provider) {
+        if (AI_GEMINI.equals(provider)) return "GEMINI";
+        if (AI_OPENAI.equals(provider)) return "CHATGPT";
+        if (AI_CLAUDE.equals(provider)) return "CLAUDE";
+        if (AI_GROK.equals(provider)) return "GROK";
+        if (AI_DEEPSEEK.equals(provider)) return "DEEPSEEK";
+        if (AI_QWEN.equals(provider)) return "QWEN";
+        if (AI_GROQ.equals(provider)) return "GROQ";
+        if (AI_OPENROUTER.equals(provider)) return "OPENROUTER";
+        if (AI_CUSTOM.equals(provider)) return "CUSTOM AI";
+        return "FREE AI";
+    }
+}
