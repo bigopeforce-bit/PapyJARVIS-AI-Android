@@ -217,8 +217,12 @@ public final class PapyJarvisPrefs {
 
     public static String getAiProvider(Context ctx) {
         String p = prefs(ctx).getString("ai_provider", null);
-        if (p != null) return p;
-        return getApiKey(ctx).isEmpty() ? AI_FREE : AI_GEMINI;
+        if (p == null) return AI_FREE;
+        if (AI_FREE.equals(p)) return AI_FREE;
+        // Permanent free AI: if the stored provider has no API key, fall back to FREE.
+        String key = AI_GEMINI.equals(p) ? getApiKey(ctx) : prefs(ctx).getString("api_key_" + p, "");
+        if (key == null || key.isEmpty()) return AI_FREE;
+        return p;
     }
 
     public static void setAiProvider(Context ctx, String provider) {
@@ -226,6 +230,7 @@ public final class PapyJarvisPrefs {
     }
 
     public static String getDefaultModelForProvider(String provider) {
+        if (AI_FREE.equals(provider)) return "openai";
         if (AI_GEMINI.equals(provider)) return "gemini-3.5-flash-lite";
         if (AI_OPENAI.equals(provider)) return "gpt-4o-mini";
         if (AI_CLAUDE.equals(provider)) return "claude-3-7-sonnet-latest";
@@ -276,11 +281,12 @@ public final class PapyJarvisPrefs {
     }
 
     public static boolean isAutoFallbackFree(Context ctx) {
-        return prefs(ctx).getBoolean("auto_fallback_free", true);
+        // Permanent: the free unlimited AI is always available as a fallback.
+        return true;
     }
 
     public static void setAutoFallbackFree(Context ctx, boolean enabled) {
-        prefs(ctx).edit().putBoolean("auto_fallback_free", enabled).apply();
+        // no-op: auto-fallback to the free AI is always on.
     }
 
     public static String getProviderLabel(String provider) {

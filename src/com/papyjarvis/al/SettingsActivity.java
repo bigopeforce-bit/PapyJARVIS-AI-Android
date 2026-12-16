@@ -42,7 +42,7 @@ public class SettingsActivity extends Activity {
     private RadioButton dtQuick, dtTorch, dtHud;
     private RadioButton rbExecAuto, rbExecRoot, rbExecAdb;
     private TextView adbStatusTv, apiKeyLabelTv, customUrlLabelTv, aiTestStatusTv;
-    private Switch voiceSwitch, shieldSwitch, orbSwitch, fallbackSwitch;
+    private Switch voiceSwitch, shieldSwitch, orbSwitch;
     private Switch androVisionSwitch, androGateSwitch, androHudExclSwitch, androMcpSwitch;
     private LinearLayout localVoiceGallery, providerRow, modelPresetsRow;
     private String selectedProvider;
@@ -131,7 +131,6 @@ public class SettingsActivity extends Activity {
         cNeural.addView(presetScroll);
 
         callNameEt = addField(cNeural, "Call Me (Name / Title)", PapyJarvisPrefs.getCallName(this), false);
-        fallbackSwitch = addSwitch(cNeural, "Auto-Fallback to Free Unlimited AI on Error", PapyJarvisPrefs.isAutoFallbackFree(this));
 
         aiTestStatusTv = new TextView(this);
         aiTestStatusTv.setTextColor(Color.parseColor("#94A3B8"));
@@ -589,7 +588,6 @@ public class SettingsActivity extends Activity {
         PapyJarvisPrefs.setProviderApiKey(this, selectedProvider, apiKeyEt.getText().toString());
         PapyJarvisPrefs.setProviderModel(this, selectedProvider, modelEt.getText().toString());
         PapyJarvisPrefs.setCustomBaseUrl(this, customUrlEt.getText().toString());
-        PapyJarvisPrefs.setAutoFallbackFree(this, fallbackSwitch.isChecked());
         PapyJarvisPrefs.setCallName(this, callNameEt.getText().toString());
         PapyJarvisPrefs.setUnlockPin(this, pinEt.getText().toString());
         PapyJarvisPrefs.setUnlockPassphrase(this, phraseEt.getText().toString());
