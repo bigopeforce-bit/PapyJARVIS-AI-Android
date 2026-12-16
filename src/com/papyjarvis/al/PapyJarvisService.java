@@ -5,6 +5,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
@@ -36,6 +37,8 @@ import java.util.ArrayList;
 import java.util.Locale;
 
 public class PapyJarvisService extends Service {
+
+    private static volatile Context serviceCtx;
 
     public static final String ACTION_UPDATE = "com.papyjarvis.al.ACTION_UPDATE";
     public static final String ACTION_SPEAK = "com.papyjarvis.al.ACTION_SPEAK";
@@ -70,6 +73,7 @@ public class PapyJarvisService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        serviceCtx = this;
         RootShell.init(this);
         powerManager = (PowerManager) getSystemService(POWER_SERVICE);
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
@@ -314,11 +318,18 @@ public class PapyJarvisService extends Service {
     }
 
     private String extractAfterWakeWord(String lower) {
+        String wake = serviceCtx != null ? PapyJarvisPrefs.getWakeWord(serviceCtx) : "papyjarvis";
+        String w = wake.toLowerCase(Locale.ROOT);
+        int idx = lower.indexOf(w);
+        if (idx >= 0) {
+            return lower.substring(idx + w.length()).replaceAll("^[,\\s]+", "").trim();
+        }
+        // legacy wake aliases (for backward compatibility)
         String[] wakes = {"papyjarvis", "jervis", "hey papyjarvis", "ok papyjarvis"};
-        for (String w : wakes) {
-            int idx = lower.indexOf(w);
-            if (idx >= 0) {
-                return lower.substring(idx + w.length()).replaceAll("^[,\\s]+", "").trim();
+        for (String x : wakes) {
+            int i = lower.indexOf(x);
+            if (i >= 0) {
+                return lower.substring(i + x.length()).replaceAll("^[,\\s]+", "").trim();
             }
         }
         return null;

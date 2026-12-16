@@ -131,6 +131,16 @@ public final class PapyJarvisPrefs {
         prefs(ctx).edit().putString("wake_mode", mode).apply();
     }
 
+    public static String getWakeWord(Context ctx) {
+        return prefs(ctx).getString("wake_word", "papyjarvis");
+    }
+
+    public static void setWakeWord(Context ctx, String word) {
+        String v = word == null ? "" : word.trim();
+        if (v.isEmpty()) v = "papyjarvis";
+        prefs(ctx).edit().putString("wake_word", v).apply();
+    }
+
     public static boolean isVoiceReplyEnabled(Context ctx) {
         return prefs(ctx).getBoolean("voice_reply", true);
     }

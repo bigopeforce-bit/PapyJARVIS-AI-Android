@@ -32,7 +32,7 @@ import java.util.Locale;
 
 public class SettingsActivity extends Activity {
 
-    private EditText apiKeyEt, modelEt, callNameEt, pinEt, phraseEt, customUrlEt;
+    private EditText apiKeyEt, modelEt, callNameEt, pinEt, phraseEt, customUrlEt, wakeWordEt;
     private RadioGroup voiceGroup, engineGroup, pitchGroup, langGroup, wakeGroup, doubleTapGroup, execGroup;
     private RadioButton vCharon, vOrus, vFenrir, vPuck, vKore;
     private RadioButton engUnlimited, engCloud, engLocal;
@@ -295,7 +295,7 @@ public class SettingsActivity extends Activity {
 
         // Card 3: Wake Word & Floating Orb
         LinearLayout cOrb = makeCard(root, "WAKE WORD & FLOATING ORB");
-        addSubLabel(cOrb, "Wake Word Mode (\"PapyJarvis\")");
+        addSubLabel(cOrb, "Wake Word (spoken phrase that wakes PapyJARVIS, e.g. papyjarvis)");
         wakeGroup = new RadioGroup(this);
         rbOff = makeRadio("Off (Manual Tap Only - Saves Battery)");
         rbScreenOn = makeRadio("Screen-On Only");
@@ -309,6 +309,8 @@ public class SettingsActivity extends Activity {
         if (PapyJarvisPrefs.WAKE_SCREEN_ON.equals(mode)) rbScreenOn.setChecked(true);
         else if (PapyJarvisPrefs.WAKE_ALWAYS_ON.equals(mode)) rbAlwaysOn.setChecked(true);
         else rbOff.setChecked(true);
+
+        wakeWordEt = addField(cOrb, "Wake Word (spoken phrase that wakes PapyJARVIS)", PapyJarvisPrefs.getWakeWord(this), false);
 
         orbSwitch = addSwitch(cOrb, "Floating Orb Overlay", PapyJarvisPrefs.isOrbEnabled(this));
 
@@ -588,6 +590,7 @@ public class SettingsActivity extends Activity {
         PapyJarvisPrefs.setProviderApiKey(this, selectedProvider, apiKeyEt.getText().toString());
         PapyJarvisPrefs.setProviderModel(this, selectedProvider, modelEt.getText().toString());
         PapyJarvisPrefs.setCustomBaseUrl(this, customUrlEt.getText().toString());
+        PapyJarvisPrefs.setWakeWord(this, wakeWordEt.getText().toString());
         PapyJarvisPrefs.setCallName(this, callNameEt.getText().toString());
         PapyJarvisPrefs.setUnlockPin(this, pinEt.getText().toString());
         PapyJarvisPrefs.setUnlockPassphrase(this, phraseEt.getText().toString());
