@@ -43,6 +43,7 @@ public class SettingsActivity extends Activity {
     private RadioButton rbExecAuto, rbExecRoot, rbExecAdb;
     private TextView adbStatusTv, apiKeyLabelTv, customUrlLabelTv, aiTestStatusTv;
     private Switch voiceSwitch, shieldSwitch, orbSwitch, fallbackSwitch;
+    private Switch androVisionSwitch, androGateSwitch, androHudExclSwitch, androMcpSwitch;
     private LinearLayout localVoiceGallery, providerRow, modelPresetsRow;
     private String selectedProvider;
     private TextToSpeech galleryTts;
@@ -186,6 +187,17 @@ public class SettingsActivity extends Activity {
         Button adbSetupBtn = makeActionBtn("SETUP IN-APP WIRELESS ADB (NON-ROOT)", "#0D1528", "#00E5FF", "#00E5FF");
         adbSetupBtn.setOnClickListener(v -> showAdbSetupDialog());
         cExec.addView(adbSetupBtn, btnLp(dp(10)));
+
+        // Card 1.8: AndroDive Autonomous Engine
+        LinearLayout cAndroDive = makeCard(root, "ANDRODIVE ENGINE // AUTONOMOUS CONTROL");
+        androVisionSwitch = addSwitch(cAndroDive, "Hybrid Vision + UI Tree Capture", JarvisPrefs.isAndroDiveVisionEnabled(this));
+        androGateSwitch = addSwitch(cAndroDive, "Destructive Action Gate (Confirm?)", JarvisPrefs.isAndroDiveConfirmGate(this));
+        androHudExclSwitch = addSwitch(cAndroDive, "Exclude Live HUD During Capture", JarvisPrefs.isAndroDiveHudExclude(this));
+        androMcpSwitch = addSwitch(cAndroDive, "Local MCP Server (127.0.0.1:8765)", JarvisPrefs.isAndroDiveMcpEnabled(this));
+
+        Button doctorBtn = makeActionBtn("RUN ANDRODIVE DOCTOR & BENCH", "#0D1528", "#00E5FF", "#00E5FF");
+        doctorBtn.setOnClickListener(v -> showAndroDiveDoctorDialog());
+        cAndroDive.addView(doctorBtn, btnLp(dp(10)));
 
         // Card 2: Voice & Audio
         LinearLayout cVoice = makeCard(root, "VOICE & AUDIO");
@@ -609,6 +621,12 @@ public class SettingsActivity extends Activity {
         JarvisPrefs.setVoiceReplyEnabled(this, voiceSwitch.isChecked());
         JarvisPrefs.setSafetyShieldEnabled(this, shieldSwitch.isChecked());
         JarvisPrefs.setOrbEnabled(this, orbSwitch.isChecked());
+        JarvisPrefs.setAndroDiveVisionEnabled(this, androVisionSwitch.isChecked());
+        JarvisPrefs.setAndroDiveConfirmGate(this, androGateSwitch.isChecked());
+        JarvisPrefs.setAndroDiveHudExclude(this, androHudExclSwitch.isChecked());
+        JarvisPrefs.setAndroDiveMcpEnabled(this, androMcpSwitch.isChecked());
+        if (androMcpSwitch.isChecked()) AndroDiveMcpServer.start(this);
+        else AndroDiveMcpServer.stop();
 
         if (orbSwitch.isChecked() && !Settings.canDrawOverlays(this)) {
             startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
@@ -648,6 +666,28 @@ public class SettingsActivity extends Activity {
                     adbStatusTv.setTextColor(Color.parseColor("#F59E0B"));
                 }
             });
+        }).start();
+    }
+
+    private void showAndroDiveDoctorDialog() {
+        TextView tv = new TextView(this);
+        tv.setText("Running AndroDive Doctor & Latency Bench...");
+        tv.setTextColor(Color.parseColor("#00E5FF"));
+        tv.setTextSize(12f);
+        tv.setTypeface(Typeface.MONOSPACE);
+        tv.setPadding(dp(18), dp(14), dp(18), dp(14));
+        tv.setBackgroundColor(Color.parseColor("#0B1221"));
+
+        AlertDialog dlg = new AlertDialog.Builder(this)
+            .setTitle("AndroDive Doctor & Bench")
+            .setView(tv)
+            .setPositiveButton("CLOSE", null)
+            .create();
+        dlg.show();
+
+        new Thread(() -> {
+            String report = AndroDiveEngine.runDoctorAndBenchText(this);
+            runOnUiThread(() -> tv.setText(report));
         }).start();
     }
 

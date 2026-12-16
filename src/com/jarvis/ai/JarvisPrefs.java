@@ -270,4 +270,36 @@ public final class JarvisPrefs {
         if (AI_CUSTOM.equals(provider)) return "CUSTOM AI";
         return "FREE AI";
     }
+
+    public static boolean isAndroDiveVisionEnabled(Context ctx) {
+        return prefs(ctx).getBoolean("androdive_vision", true);
+    }
+
+    public static void setAndroDiveVisionEnabled(Context ctx, boolean enabled) {
+        prefs(ctx).edit().putBoolean("androdive_vision", enabled).apply();
+    }
+
+    public static boolean isAndroDiveConfirmGate(Context ctx) {
+        return prefs(ctx).getBoolean("androdive_confirm_gate", true);
+    }
+
+    public static void setAndroDiveConfirmGate(Context ctx, boolean enabled) {
+        prefs(ctx).edit().putBoolean("androdive_confirm_gate", enabled).apply();
+    }
+
+    public static boolean isAndroDiveHudExclude(Context ctx) {
+        return prefs(ctx).getBoolean("androdive_hud_exclude", true);
+    }
+
+    public static void setAndroDiveHudExclude(Context ctx, boolean enabled) {
+        prefs(ctx).edit().putBoolean("androdive_hud_exclude", enabled).apply();
+    }
+
+    public static boolean isAndroDiveMcpEnabled(Context ctx) {
+        return prefs(ctx).getBoolean("androdive_mcp", false);
+    }
+
+    public static void setAndroDiveMcpEnabled(Context ctx, boolean enabled) {
+        prefs(ctx).edit().putBoolean("androdive_mcp", enabled).apply();
+    }
 }

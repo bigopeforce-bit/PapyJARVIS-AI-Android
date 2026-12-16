@@ -22,7 +22,10 @@ import android.speech.tts.TextToSpeech;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
@@ -73,6 +76,16 @@ public class JarvisService extends Service {
         createNotificationChannel();
         startForeground(101, buildNotification("J.A.R.V.I.S. Core Online"));
         GeminiTts.prewarm(this, "Yes, Sir?");
+
+        AndroDiveEngine.setHudVisibilityDelegate(visible -> mainHandler.post(() -> {
+            if (agentBannerView != null) {
+                agentBannerView.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
+            }
+        }));
+        AndroDiveEngine.setConfirmDelegate((title, detail, decision, latch) ->
+            mainHandler.post(() -> showAndroDiveConfirmOverlay(title, detail, decision, latch))
+        );
+        syncAndroDiveMcp();
 
         tts = new TextToSpeech(this, status -> {
             if (status == TextToSpeech.SUCCESS) {
@@ -362,11 +375,11 @@ public class JarvisService extends Service {
 
     private void startAutonomousAgent(String goal) {
         setOrbColor("#A855F7");
-        showAgentBanner("AGENT: Initializing...");
+        showAgentBanner("ANDRODIVE: Initializing...");
         ScreenAgent.runTask(this, goal, new ScreenAgent.AgentListener() {
             @Override
             public void onStep(int step, int maxSteps, String status) {
-                String msg = "STEP " + step + "/" + maxSteps + ": " + status;
+                String msg = "ANDRODIVE [" + step + "/" + maxSteps + "] " + status;
                 mainHandler.post(() -> showAgentBanner(msg));
                 emitEvent("AGENT", msg);
             }
@@ -880,11 +893,88 @@ public class JarvisService extends Service {
             .build();
     }
 
+    private void syncAndroDiveMcp() {
+        if (JarvisPrefs.isAndroDiveMcpEnabled(this)) {
+            AndroDiveMcpServer.start(this);
+        } else {
+            AndroDiveMcpServer.stop();
+        }
+    }
+
+    private void showAndroDiveConfirmOverlay(String title, String detail, AtomicBoolean decision, CountDownLatch latch) {
+        if (windowManager == null || !android.provider.Settings.canDrawOverlays(this)) {
+            decision.set(false);
+            latch.countDown();
+            return;
+        }
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(18), dp(16), dp(18), dp(16));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor("#F50A1224"));
+        bg.setStroke(dp(2), Color.parseColor("#F59E0B"));
+        bg.setCornerRadius(dp(18));
+        card.setBackground(bg);
+
+        TextView tTv = new TextView(this);
+        tTv.setText("⚠ ANDRODIVE SAFETY GATE // " + title);
+        tTv.setTextColor(Color.parseColor("#F59E0B"));
+        tTv.setTextSize(13f);
+        tTv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        card.addView(tTv);
+
+        TextView dTv = new TextView(this);
+        dTv.setText(detail);
+        dTv.setTextColor(Color.parseColor("#E6F7FF"));
+        dTv.setTextSize(13f);
+        dTv.setPadding(0, dp(10), 0, dp(14));
+        card.addView(dTv);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        Button cancelBtn = makeBoxBtn("CANCEL", "#220A14", "#FF3366", "#FF3366");
+        Button confirmBtn = makeBoxBtn("CONFIRM", "#00E5FF", "#00E5FF", "#060A17");
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(0, dp(40), 1f);
+        bLp.rightMargin = dp(8);
+        row.addView(cancelBtn, bLp);
+        row.addView(confirmBtn, new LinearLayout.LayoutParams(0, dp(40), 1f));
+        card.addView(row);
+
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+            dp(300),
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT
+        );
+        lp.gravity = Gravity.CENTER;
+
+        cancelBtn.setOnClickListener(v -> {
+            decision.set(false);
+            try { windowManager.removeView(card); } catch (Throwable ignored) {}
+            latch.countDown();
+        });
+        confirmBtn.setOnClickListener(v -> {
+            decision.set(true);
+            try { windowManager.removeView(card); } catch (Throwable ignored) {}
+            latch.countDown();
+        });
+
+        try {
+            windowManager.addView(card, lp);
+        } catch (Throwable t) {
+            decision.set(false);
+            latch.countDown();
+        }
+    }
+
     @Override
     public void onDestroy() {
         stopWakeLoop();
         updateWakeLock(false);
         updateFloatingOrb(false);
+        AndroDiveMcpServer.stop();
+        AndroDiveEngine.closePersistent();
         if (tts != null) tts.shutdown();
         super.onDestroy();
     }

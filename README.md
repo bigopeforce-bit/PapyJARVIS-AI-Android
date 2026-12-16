@@ -1,6 +1,6 @@
 # J.A.R.V.I.S. AI for Android
 
-An Iron Man-inspired AI assistant built natively in pure Java for Android (API 26–35). Designed to work on both **rooted** (`su`) and **non-rooted** devices (via an in-app Wireless ADB shell bridge), with multi-provider LLM routing, autonomous screen automation, bilingual English + Bengali voice synthesis, and a lightweight 137 KB APK footprint.
+An Iron Man-inspired AI assistant built natively in pure Java for Android (API 26–35). Designed to work on both **rooted** (`su`) and **non-rooted** devices (via an in-app Wireless ADB shell bridge), featuring the **AndroDive** autonomous screen-control engine, multi-provider LLM routing, bilingual English + Bengali voice synthesis, and a lightweight 149 KB APK footprint.
 
 > **Note:** No API keys are bundled in this repository. You can use the built-in **Free Unlimited AI** mode immediately without any key, or plug in your own keys for Gemini, ChatGPT, Claude, Grok, DeepSeek, Qwen, Groq, or OpenRouter inside **Settings**.
 
@@ -12,9 +12,9 @@ An Iron Man-inspired AI assistant built natively in pure Java for Android (API 2
 | :---: | :---: | :---: |
 | ![Main HUD](docs/screenshots/01-hud.jpg) | ![AI Neural Core](docs/screenshots/02-neural-core.jpg) | ![Voice Engine](docs/screenshots/03-voice-engine.jpg) |
 
-| Cloud Voice & Wake Word | Floating Orb, Voice Unlock & Maintenance |
-| :---: | :---: |
-| ![Wake Word](docs/screenshots/04-voice-wake.jpg) | ![Security & Maintenance](docs/screenshots/05-security-maintenance.jpg) |
+| Cloud Voice & Wake Word | Floating Orb, Voice Unlock & Maintenance | AndroDive Engine & Doctor |
+| :---: | :---: | :---: |
+| ![Wake Word](docs/screenshots/04-voice-wake.jpg) | ![Security & Maintenance](docs/screenshots/05-security-maintenance.jpg) | ![AndroDive Engine](docs/screenshots/06-androdive-engine.jpg) |
 
 ---
 
@@ -43,8 +43,14 @@ Includes **Auto-Fallback to Free Unlimited AI** if a keyed provider hits rate li
 - **Pure-Java In-App ADB Client:** Generates and persists an RSA-2048 keypair locally (`AdbBridge.java`) and connects to `127.0.0.1:<port>` over TCP without requiring Termux, PC, or external virtual-root apps.
 - **System Control:** App launching, contacts lookup, notification reading, flashlight toggle, memory boost (`am kill-all` / cache drop), and a **Root Safety Shield** that prompts before running destructive commands.
 
-### 3. Autonomous Screen Agent & Vision (`ScreenAgent` + `ScreenVision`)
-Give multi-step natural language instructions (e.g., *"Open Messenger and message Alex hi"*). JARVIS inspects the active UI hierarchy/screen state and dispatches real touch, swipe, and text input events until the task is complete, with an on-screen **STOP** banner to abort anytime.
+### 3. AndroDive Engine (Skydive-Style Autonomous Android Control)
+Desktop Skydive / DeskDive-style autonomous screen control is now built natively into J.A.R.V.I.S. as **AndroDive** (`AndroDiveEngine.java`, `AndroDiveMcpServer.java`, `ScreenAgent.java`):
+- **Persistent Fast Shell Pipe:** Reuses an active `su` session (or routes via `AdbBridge` on non-root) for low-latency `tap`, `long_press`, `swipe`, `type`, and `keyevent` dispatch.
+- **Hybrid Vision + UI Tree Capture:** Combines `uiautomator` node trees with compressed live JPEG frames sent to Vision-capable models (Gemini, GPT-4o, Claude, Grok, OpenRouter, Custom).
+- **Live HUD & Capture Exclusion:** Displays live step progress and latency (`ms`), hides the overlay during capture so the AI never confuses its own HUD with the target app, and supports instant emergency **STOP**.
+- **Destructive Action Safety Gate (`Confirm action?`):** Automatically pauses before risky actions (`Delete`, `Uninstall`, `Pay`, `Reset`, `Format`, `Send money`, or dangerous shell commands) and requires explicit human **CONFIRM** / **CANCEL** — unbypassable by AI or MCP.
+- **System Doctor & Bench:** One-tap diagnostic in Settings (`RUN ANDRODIVE DOCTOR & BENCH`) measuring privilege status, permissions, shell pipe latency, capture latency, and UI dump speed in `ms`.
+- **Local MCP Server (`127.0.0.1:8765`):** Optional JSON-RPC 2.0 server exposing `androdive_doctor`, `androdive_capture`, `androdive_tap`, `androdive_swipe`, `androdive_type`, `androdive_key`, and `androdive_stop` for external coding agents.
 
 ### 4. Voice & Audio System (English + বাংলা)
 - **Unlimited Free TTS:** Natural English & Bengali playback with selectable male/original pitch profiles (`0.78x` Deep Male, `0.86x` Crisp Male, `1.0x` Natural).
@@ -75,6 +81,8 @@ JarvisAI/
 │   ├── GeminiBrain.java            # Multi-provider LLM router & tool parser
 │   ├── GeminiTts.java              # Unlimited Free, Cloud & Local TTS pipeline
 │   ├── AdbBridge.java              # Pure-Java ADB TCP client (127.0.0.1:<port>)
+│   ├── AndroDiveEngine.java        # Persistent shell, Vision planner, Confirm gate & Doctor/Bench
+│   ├── AndroDiveMcpServer.java     # Local MCP JSON-RPC server (127.0.0.1:8765)
 │   ├── RootShell.java              # Unified su / ADB command executor & telemetry
 │   ├── ScreenAgent.java            # Autonomous multi-step UI automation loop
 │   ├── ScreenVision.java           # Screen capture & vision helper
