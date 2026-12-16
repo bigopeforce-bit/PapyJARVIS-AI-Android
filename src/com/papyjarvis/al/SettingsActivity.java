@@ -32,7 +32,7 @@ import java.util.Locale;
 
 public class SettingsActivity extends Activity {
 
-    private EditText apiKeyEt, modelEt, callNameEt, pinEt, phraseEt, customUrlEt, wakeWordEt;
+    private EditText apiKeyEt, modelEt, callNameEt, pinEt, phraseEt, customUrlEt, wakeWordEt, uiLangEt;
     private RadioGroup voiceGroup, engineGroup, pitchGroup, langGroup, wakeGroup, doubleTapGroup, execGroup;
     private RadioButton vCharon, vOrus, vFenrir, vPuck, vKore;
     private RadioButton engUnlimited, engCloud, engLocal;
@@ -131,6 +131,7 @@ public class SettingsActivity extends Activity {
         cNeural.addView(presetScroll);
 
         callNameEt = addField(cNeural, "Call Me (Name / Title)", PapyJarvisPrefs.getCallName(this), false);
+        uiLangEt = addField(cNeural, "UI Language (e.g. en, es, bn, yoruba)", PapyJarvisPrefs.getUiLang(this), false);
 
         aiTestStatusTv = new TextView(this);
         aiTestStatusTv.setTextColor(Color.parseColor("#94A3B8"));
@@ -592,6 +593,7 @@ public class SettingsActivity extends Activity {
         PapyJarvisPrefs.setCustomBaseUrl(this, customUrlEt.getText().toString());
         PapyJarvisPrefs.setWakeWord(this, wakeWordEt.getText().toString());
         PapyJarvisPrefs.setCallName(this, callNameEt.getText().toString());
+        PapyJarvisPrefs.setUiLang(this, uiLangEt.getText().toString());
         PapyJarvisPrefs.setUnlockPin(this, pinEt.getText().toString());
         PapyJarvisPrefs.setUnlockPassphrase(this, phraseEt.getText().toString());
         PapyJarvisPrefs.setTtsVoice(this, selectedVoice());
