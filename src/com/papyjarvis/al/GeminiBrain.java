@@ -152,14 +152,22 @@ public final class GeminiBrain {
     }
 
     private static String callProvider(Context ctx, String provider, String apiKey, String model, String customUrl, List<ChatTurn> turns) throws Exception {
+        String sysPrompt = systemPromptFor(ctx);
         if (PapyJarvisPrefs.AI_GEMINI.equals(provider)) {
-            return callGemini(apiKey, model, turns);
+            return callGemini(apiKey, model, turns, sysPrompt);
         }
         if (PapyJarvisPrefs.AI_CLAUDE.equals(provider)) {
-            return callClaude(apiKey, model, turns);
+            return callClaude(apiKey, model, turns, sysPrompt);
         }
         String endpoint = resolveOpenAiEndpoint(provider, customUrl);
-        return callOpenAiCompatible(provider, endpoint, apiKey, model, turns);
+        return callOpenAiCompatible(provider, endpoint, apiKey, model, turns, sysPrompt);
+    }
+
+    private static String systemPromptFor(Context ctx) {
+        String base = SYSTEM_PROMPT;
+        String lang = ctx != null ? PapyJarvisPrefs.getUiLang(ctx) : "en";
+        if (lang == null || lang.isEmpty() || "en".equalsIgnoreCase(lang)) return base;
+        return base + "\n" + "The conversation language is " + lang + ". Always respond in " + lang + ".";
     }
 
     private static String resolveOpenAiEndpoint(String provider, String customUrl) {
@@ -180,9 +188,9 @@ public final class GeminiBrain {
         return u;
     }
 
-    private static String callGemini(String apiKey, String primaryModel, List<ChatTurn> turns) throws Exception {
+    private static String callGemini(String apiKey, String primaryModel, List<ChatTurn> turns, String systemPrompt) throws Exception {
         JSONObject payload = new JSONObject();
-        payload.put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", SYSTEM_PROMPT))));
+        payload.put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", systemPrompt))));
         JSONArray contents = new JSONArray();
         for (ChatTurn h : turns) {
             String role = "assistant".equals(h.role) ? "model" : "user";
@@ -221,11 +229,11 @@ public final class GeminiBrain {
         throw new Exception("Gemini (" + lastCode + "): " + lastErr);
     }
 
-    private static String callClaude(String apiKey, String model, List<ChatTurn> turns) throws Exception {
+    private static String callClaude(String apiKey, String model, List<ChatTurn> turns, String systemPrompt) throws Exception {
         JSONObject payload = new JSONObject();
         payload.put("model", model);
         payload.put("max_tokens", 1500);
-        payload.put("system", SYSTEM_PROMPT);
+        payload.put("system", systemPrompt);
         JSONArray msgs = new JSONArray();
         for (ChatTurn h : turns) {
             msgs.put(new JSONObject().put("role", h.role).put("content", h.text));
@@ -251,12 +259,12 @@ public final class GeminiBrain {
         throw new Exception("Claude (" + res.code + "): " + res.body);
     }
 
-    private static String callOpenAiCompatible(String provider, String endpoint, String apiKey, String model, List<ChatTurn> turns) throws Exception {
+    private static String callOpenAiCompatible(String provider, String endpoint, String apiKey, String model, List<ChatTurn> turns, String systemPrompt) throws Exception {
         JSONObject payload = new JSONObject();
         payload.put("model", (model == null || model.isEmpty()) ? "openai" : model);
         payload.put("temperature", 0.4);
         JSONArray msgs = new JSONArray();
-        msgs.put(new JSONObject().put("role", "system").put("content", SYSTEM_PROMPT));
+        msgs.put(new JSONObject().put("role", "system").put("content", systemPrompt));
         for (ChatTurn h : turns) {
             msgs.put(new JSONObject().put("role", h.role).put("content", h.text));
         }

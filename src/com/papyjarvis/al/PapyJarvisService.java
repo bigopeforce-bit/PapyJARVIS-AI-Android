@@ -337,6 +337,15 @@ public class PapyJarvisService extends Service {
 
     private void processCommandInBackground(String cmdText, boolean fromOverlay) {
         new Thread(() -> {
+            String langCmd = PapyJarvisPrefs.parseLanguageCommand(cmdText);
+            if (langCmd != null) {
+                PapyJarvisPrefs.setUiLang(this, langCmd);
+                PapyJarvisPrefs.setVoiceLang(this, langCmd);
+                emitEvent("SYSTEM", "Language set to " + langCmd);
+                speak("Language set to " + langCmd + ".");
+                scheduleNextListen(1500);
+                return;
+            }
             String offline = RootShell.tryOfflineCommand(this, cmdText);
             if (offline != null) {
                 emitEvent("PAPYJARVIS", offline);
@@ -508,7 +517,14 @@ public class PapyJarvisService extends Service {
                         }
                     }
                     if (!applied) {
-                        tts.setLanguage(isBn ? new Locale("bn", "BD") : Locale.UK);
+                        try {
+                            String uiLang = PapyJarvisPrefs.getUiLang(this);
+                            if (uiLang != null && !uiLang.isEmpty() && !"en".equalsIgnoreCase(uiLang)) {
+                                tts.setLanguage(new Locale(uiLang));
+                            } else {
+                                tts.setLanguage(isBn ? new Locale("bn", "BD") : Locale.UK);
+                            }
+                        } catch (Throwable ignored) {}
                     }
                 } catch (Throwable ignored) {}
                 tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "papyjarvis_utt");

@@ -105,6 +105,25 @@ public final class PapyJarvisPrefs {
         prefs(ctx).edit().putString("voice_lang", lang == null || lang.isEmpty() ? "auto" : lang).apply();
     }
 
+    public static String getUiLang(Context ctx) {
+        return prefs(ctx).getString("ui_lang", "en");
+    }
+
+    public static void setUiLang(Context ctx, String lang) {
+        String v = lang == null ? "" : lang.trim();
+        if (v.isEmpty()) v = "en";
+        prefs(ctx).edit().putString("ui_lang", v).apply();
+    }
+
+    public static String parseLanguageCommand(String cmd) {
+        if (cmd == null) return null;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+            "(?i)\\b(?:switch|set|change|use)\\s+(?:the\\s+)?language\\s*(?:to|in)?\\s*[:\\s]*([a-zA-Z-]+)")
+            .matcher(cmd.trim());
+        if (m.find()) return m.group(1).toLowerCase(java.util.Locale.ROOT);
+        return null;
+    }
+
     public static String getCallName(Context ctx) {
         String n = prefs(ctx).getString("call_name", "Sir").trim();
         return n.isEmpty() ? "Sir" : n;
