@@ -355,7 +355,7 @@ public final class AndroDiveEngine {
                 .put(new JSONObject().put("role", "system").put("content", sys))
                 .put(userMsg));
 
-        String ep = "https://text.pollinations.ai/openai";
+        String ep = "https://text.pollinations.ai/openai/v1/chat/completions";
         if (PapyJarvisPrefs.AI_OPENAI.equals(provider)) ep = "https://api.openai.com/v1/chat/completions";
         else if (PapyJarvisPrefs.AI_GROK.equals(provider)) ep = "https://api.x.ai/v1/chat/completions";
         else if (PapyJarvisPrefs.AI_DEEPSEEK.equals(provider)) ep = "https://api.deepseek.com/v1/chat/completions";

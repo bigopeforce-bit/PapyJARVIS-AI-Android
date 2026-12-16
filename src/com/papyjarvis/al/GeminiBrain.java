@@ -171,7 +171,7 @@ public final class GeminiBrain {
     }
 
     private static String resolveOpenAiEndpoint(String provider, String customUrl) {
-        if (PapyJarvisPrefs.AI_FREE.equals(provider)) return "https://text.pollinations.ai/openai";
+        if (PapyJarvisPrefs.AI_FREE.equals(provider)) return "https://text.pollinations.ai/openai/v1/chat/completions";
         if (PapyJarvisPrefs.AI_OPENAI.equals(provider)) return "https://api.openai.com/v1/chat/completions";
         if (PapyJarvisPrefs.AI_GROK.equals(provider)) return "https://api.x.ai/v1/chat/completions";
         if (PapyJarvisPrefs.AI_DEEPSEEK.equals(provider)) return "https://api.deepseek.com/v1/chat/completions";
@@ -264,7 +264,9 @@ public final class GeminiBrain {
         payload.put("model", (model == null || model.isEmpty()) ? "openai" : model);
         payload.put("temperature", 0.4);
         JSONArray msgs = new JSONArray();
-        msgs.put(new JSONObject().put("role", "system").put("content", systemPrompt));
+        // Some OpenAI-compatible endpoints (e.g. pollinations free tier) reject
+        // "system" role messages and very long payloads, so no system prompt
+        // is sent for these providers.
         for (ChatTurn h : turns) {
             msgs.put(new JSONObject().put("role", h.role).put("content", h.text));
         }
