@@ -1,4 +1,4 @@
-package com.jarvis.ai;
+package com.papyjarvis.al;
 
 import android.content.Context;
 import android.media.AudioAttributes;
@@ -31,7 +31,7 @@ import org.json.JSONObject;
 
 public final class GeminiTts {
 
-    private static final String TAG = "JarvisTTS";
+    private static final String TAG = "PapyJarvisTTS";
     private static final int SAMPLE_RATE = 24000;
     private static final String[] TTS_MODELS = {"gemini-3.8-flash-tts"};
     private static AudioTrack currentTrack;
@@ -39,12 +39,12 @@ public final class GeminiTts {
     private static volatile long activeSessionId = 0;
 
     public static void prewarm(Context ctx, String text) {
-        String eng = JarvisPrefs.getVoiceEngine(ctx);
-        if (JarvisPrefs.VOICE_ENGINE_LOCAL.equals(eng)) return;
-        if (JarvisPrefs.VOICE_ENGINE_CLOUD.equals(eng)) {
-            String apiKey = JarvisPrefs.getApiKey(ctx);
+        String eng = PapyJarvisPrefs.getVoiceEngine(ctx);
+        if (PapyJarvisPrefs.VOICE_ENGINE_LOCAL.equals(eng)) return;
+        if (PapyJarvisPrefs.VOICE_ENGINE_CLOUD.equals(eng)) {
+            String apiKey = PapyJarvisPrefs.getApiKey(ctx);
             if (apiKey.isEmpty() || text == null || text.trim().isEmpty()) return;
-            String voice = JarvisPrefs.getTtsVoice(ctx);
+            String voice = PapyJarvisPrefs.getTtsVoice(ctx);
             File cached = cacheFile(ctx, voice + ":" + text.trim());
             if (cached.exists() && cached.length() > 0) return;
             new Thread(() -> {
@@ -56,8 +56,8 @@ public final class GeminiTts {
     }
 
     public static void speakAsync(Context ctx, String text, Runnable onFallback) {
-        String eng = JarvisPrefs.getVoiceEngine(ctx);
-        if (JarvisPrefs.VOICE_ENGINE_LOCAL.equals(eng)) {
+        String eng = PapyJarvisPrefs.getVoiceEngine(ctx);
+        if (PapyJarvisPrefs.VOICE_ENGINE_LOCAL.equals(eng)) {
             if (onFallback != null) onFallback.run();
             return;
         }
@@ -71,9 +71,9 @@ public final class GeminiTts {
             AudioFocusRequest focusReq = requestFocus(am);
             try {
                 // If Cloud (Gemini) mode selected, try Gemini TTS first
-                if (JarvisPrefs.VOICE_ENGINE_CLOUD.equals(eng)) {
-                    String apiKey = JarvisPrefs.getApiKey(ctx);
-                    String voice = JarvisPrefs.getTtsVoice(ctx);
+                if (PapyJarvisPrefs.VOICE_ENGINE_CLOUD.equals(eng)) {
+                    String apiKey = PapyJarvisPrefs.getApiKey(ctx);
+                    String voice = PapyJarvisPrefs.getTtsVoice(ctx);
                     if (!apiKey.isEmpty()) {
                         File cached = cacheFile(ctx, voice + ":" + cleanText);
                         if (cached.exists() && cached.length() > 0) {
@@ -168,7 +168,7 @@ public final class GeminiTts {
         mp.setOnErrorListener((p, what, extra) -> { latch.countDown(); return true; });
         mp.prepare();
         try {
-            float pitch = JarvisPrefs.getFreeTtsPitch(ctx);
+            float pitch = PapyJarvisPrefs.getFreeTtsPitch(ctx);
             if (Math.abs(pitch - 1.0f) > 0.02f) {
                 mp.setPlaybackParams(mp.getPlaybackParams().setPitch(pitch).setSpeed(1.03f));
             }
@@ -261,7 +261,7 @@ public final class GeminiTts {
     private static int streamAndPlay(String model, String apiKey, String voice, String text, boolean playAudio, long sessionId, File cacheTarget) throws Exception {
         JSONObject annotation = new JSONObject()
             .put("type", "speech_metadata")
-            .put("style", "calm, refined British AI assistant, crisp, intelligent, and composed like JARVIS");
+            .put("style", "calm, refined British AI assistant, crisp, intelligent, and composed like PAPYJARVIS");
 
         JSONObject contentItem = new JSONObject()
             .put("type", "text")

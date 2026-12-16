@@ -1,4 +1,4 @@
-package com.jarvis.ai;
+package com.papyjarvis.al;
 
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -50,8 +50,8 @@ public class AdbBridge {
 
     private static synchronized KeyPair getOrCreateKeyPair(Context ctx) throws Exception {
         if (cachedKeyPair != null) return cachedKeyPair;
-        File privFile = new File(ctx.getFilesDir(), "jarvis_adb_priv.der");
-        File pubFile = new File(ctx.getFilesDir(), "jarvis_adb_pub.der");
+        File privFile = new File(ctx.getFilesDir(), "papyjarvis_adb_priv.der");
+        File pubFile = new File(ctx.getFilesDir(), "papyjarvis_adb_pub.der");
         if (privFile.exists() && pubFile.exists()) {
             try {
                 byte[] privBytes = readAll(privFile);
@@ -93,7 +93,7 @@ public class AdbBridge {
     }
 
     /**
-     * Encodes an RSA-2048 public key into Android adbd's 524-byte RSAPublicKey struct + " jarvis@android\0".
+     * Encodes an RSA-2048 public key into Android adbd's 524-byte RSAPublicKey struct + " papyjarvis@android\0".
      */
     private static byte[] encodeAdbPublicKey(RSAPublicKey pub) {
         final int keyWords = 64; // 2048 / 32
@@ -121,7 +121,7 @@ public class AdbBridge {
         buf.putInt(pub.getPublicExponent().intValue());
 
         String b64 = Base64.encodeToString(buf.array(), Base64.NO_WRAP);
-        byte[] text = (b64 + " jarvis@android\0").getBytes(StandardCharsets.UTF_8);
+        byte[] text = (b64 + " papyjarvis@android\0").getBytes(StandardCharsets.UTF_8);
         return text;
     }
 
@@ -203,7 +203,7 @@ public class AdbBridge {
 
     public static boolean isAdbReady(Context ctx) {
         if (ctx == null) return false;
-        int port = JarvisPrefs.getAdbPort(ctx);
+        int port = PapyJarvisPrefs.getAdbPort(ctx);
         if (!isPortOpen(port, 400)) return false;
         RootShell.ExecResult res = exec(ctx, "id", 2500);
         return res.exitCode == 0 && res.stdout != null && res.stdout.contains("uid=");
@@ -213,7 +213,7 @@ public class AdbBridge {
         if (ctx == null) {
             return new RootShell.ExecResult(-1, "", "No context for ADB bridge");
         }
-        int port = JarvisPrefs.getAdbPort(ctx);
+        int port = PapyJarvisPrefs.getAdbPort(ctx);
         int readTimeout = (int) Math.max(2500L, timeoutMs);
         try (Socket sock = new Socket()) {
             sock.connect(new InetSocketAddress("127.0.0.1", port), 2000);

@@ -1,4 +1,4 @@
-package com.jarvis.ai;
+package com.papyjarvis.al;
 
 import android.Manifest;
 import android.app.Activity;
@@ -53,8 +53,8 @@ public class MainActivity extends Activity {
     private final BroadcastReceiver serviceReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            String type = intent.getStringExtra(JarvisService.EXTRA_EVENT_TYPE);
-            String text = intent.getStringExtra(JarvisService.EXTRA_TEXT);
+            String type = intent.getStringExtra(PapyJarvisService.EXTRA_EVENT_TYPE);
+            String text = intent.getStringExtra(PapyJarvisService.EXTRA_TEXT);
             if ("WAKE".equals(type)) {
                 reactorView.setState(ArcReactorView.State.LISTENING);
                 reactorView.setActiveNode("VOICE");
@@ -65,8 +65,8 @@ public class MainActivity extends Activity {
                 reactorView.setState(ArcReactorView.State.THINKING);
                 reactorView.setActiveNode("VISION");
                 appendLog("AGENT", text, "#A855F7");
-            } else if ("JARVIS".equals(type) && text != null) {
-                appendLog("J.A.R.V.I.S.", text, "#00F0FF");
+            } else if ("PAPYJARVIS".equals(type) && text != null) {
+                appendLog("PapyJARVIS-Al-Android", text, "#00F0FF");
                 reactorView.setState(ArcReactorView.State.STANDBY);
                 stateLabel.setText("SYSTEM ONLINE // TAP CORE TO SPEAK");
             }
@@ -96,11 +96,11 @@ public class MainActivity extends Activity {
             }
             runOnUiThread(() -> {
                 applyPrivilegeBadge(priv);
-                startJarvisService();
+                startPapyJarvisService();
             });
         }).start();
 
-        appendLog("J.A.R.V.I.S.", "All systems initialized and ready, " + JarvisPrefs.getCallName(this) + ".", "#00F0FF");
+        appendLog("PapyJARVIS-Al-Android", "All systems initialized and ready, " + PapyJarvisPrefs.getCallName(this) + ".", "#00F0FF");
     }
 
     private void applyPrivilegeBadge(String priv) {
@@ -136,7 +136,7 @@ public class MainActivity extends Activity {
         titleCol.setOrientation(LinearLayout.VERTICAL);
 
         TextView title = new TextView(this);
-        title.setText("J.A.R.V.I.S.");
+        title.setText("PapyJARVIS-Al-Android");
         title.setTextColor(Color.parseColor("#E6F7FF"));
         title.setTextSize(19f);
         title.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
@@ -144,7 +144,7 @@ public class MainActivity extends Activity {
         titleCol.addView(title);
 
         subTitleTv = new TextView(this);
-        subTitleTv.setText("NEURAL CORE • " + JarvisPrefs.getProviderLabel(JarvisPrefs.getAiProvider(this)));
+        subTitleTv.setText("NEURAL CORE • " + PapyJarvisPrefs.getProviderLabel(PapyJarvisPrefs.getAiProvider(this)));
         subTitleTv.setTextColor(Color.parseColor("#00E5FF"));
         subTitleTv.setTextSize(9.5f);
         subTitleTv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
@@ -235,7 +235,7 @@ public class MainActivity extends Activity {
             new Thread(() -> {
                 String brief = GeminiBrain.generateBriefing(this);
                 runOnUiThread(() -> {
-                    appendLog("J.A.R.V.I.S.", brief, "#00F0FF");
+                    appendLog("PapyJARVIS-Al-Android", brief, "#00F0FF");
                     speakIfEnabled(brief);
                     reactorView.setState(ArcReactorView.State.STANDBY);
                     stateLabel.setText("SYSTEM ONLINE // TAP CORE TO SPEAK");
@@ -244,13 +244,13 @@ public class MainActivity extends Activity {
         });
         addChip(chipRow, "NEWS", () -> submitCommand("Search latest top world and tech news today"));
         addChip(chipRow, "WEATHER", () -> submitCommand("What is the weather right now?"));
-        addChip(chipRow, "MEM", () -> appendLog("MEMORY", JarvisMemory.getSummary(this), "#A855F7"));
+        addChip(chipRow, "MEM", () -> appendLog("MEMORY", PapyJarvisMemory.getSummary(this), "#A855F7"));
         addChip(chipRow, "BOOST", () -> {
             appendLog("ROOT $", "am kill-all && drop_caches", "#00E699");
             new Thread(() -> {
                 RootShell.exec("am kill-all && sync && echo 3 > /proc/sys/vm/drop_caches", 5000);
                 runOnUiThread(() -> {
-                    appendLog("J.A.R.V.I.S.", "Background memory optimized.", "#00F0FF");
+                    appendLog("PapyJARVIS-Al-Android", "Background memory optimized.", "#00F0FF");
                     speakIfEnabled("Background memory optimized.");
                 });
             }).start();
@@ -263,7 +263,7 @@ public class MainActivity extends Activity {
         addChip(chipRow, "CLEAR", () -> {
             chatContainer.removeAllViews();
             GeminiBrain.clearHistory();
-            appendLog("J.A.R.V.I.S.", "Console cleared, " + JarvisPrefs.getCallName(this) + ".", "#00F0FF");
+            appendLog("PapyJARVIS-Al-Android", "Console cleared, " + PapyJarvisPrefs.getCallName(this) + ".", "#00F0FF");
         });
         chipScroll.addView(chipRow);
         root.addView(chipScroll, chipScrollLp);
@@ -301,7 +301,7 @@ public class MainActivity extends Activity {
         barLp.topMargin = dp(10);
 
         inputBox = new EditText(this);
-        inputBox.setHint("Ask J.A.R.V.I.S. anything...");
+        inputBox.setHint("Ask PapyJARVIS-Al-Android anything...");
         inputBox.setHintTextColor(Color.parseColor("#547292"));
         inputBox.setTextColor(Color.parseColor("#E6F7FF"));
         inputBox.setTextSize(14f);
@@ -421,7 +421,7 @@ public class MainActivity extends Activity {
             String offline = RootShell.tryOfflineCommand(this, text);
             if (offline != null) {
                 runOnUiThread(() -> {
-                    appendLog("J.A.R.V.I.S.", offline, "#00F0FF");
+                    appendLog("PapyJARVIS-Al-Android", offline, "#00F0FF");
                     speakIfEnabled(offline);
                     reactorView.setState(ArcReactorView.State.STANDBY);
                     stateLabel.setText("SYSTEM ONLINE // TAP CORE TO SPEAK");
@@ -433,11 +433,11 @@ public class MainActivity extends Activity {
             if (resp.isAgentMode) {
                 String goal = (resp.agentGoal != null && !resp.agentGoal.isEmpty()) ? resp.agentGoal : text;
                 runOnUiThread(() -> {
-                    appendLog("J.A.R.V.I.S.", resp.reply, "#00F0FF");
+                    appendLog("PapyJARVIS-Al-Android", resp.reply, "#00F0FF");
                     speakIfEnabled(resp.reply);
-                    Intent ag = new Intent(this, JarvisService.class);
-                    ag.setAction(JarvisService.ACTION_RUN_AGENT);
-                    ag.putExtra(JarvisService.EXTRA_TEXT, goal);
+                    Intent ag = new Intent(this, PapyJarvisService.class);
+                    ag.setAction(PapyJarvisService.ACTION_RUN_AGENT);
+                    ag.putExtra(PapyJarvisService.EXTRA_TEXT, goal);
                     startService(ag);
                 });
                 return;
@@ -447,7 +447,7 @@ public class MainActivity extends Activity {
                 if (RootShell.isDangerousCommand(c)) hasDanger = true;
             }
 
-            if ((resp.requiresConfirm || hasDanger) && !resp.commands.isEmpty() && JarvisPrefs.isSafetyShieldEnabled(this)) {
+            if ((resp.requiresConfirm || hasDanger) && !resp.commands.isEmpty() && PapyJarvisPrefs.isSafetyShieldEnabled(this)) {
                 runOnUiThread(() -> showDangerDialog(resp));
             } else {
                 executeCommandsAndFinish(resp);
@@ -467,7 +467,7 @@ public class MainActivity extends Activity {
             if (!out.isEmpty()) cmdOut.append(out).append("\n");
         }
         runOnUiThread(() -> {
-            appendLog("J.A.R.V.I.S.", resp.reply, "#00F0FF");
+            appendLog("PapyJARVIS-Al-Android", resp.reply, "#00F0FF");
             if (cmdOut.length() > 0) {
                 appendLog("OUTPUT", cmdOut.toString().trim(), "#94A3B8");
             }
@@ -485,9 +485,9 @@ public class MainActivity extends Activity {
 
         switch (nodeId) {
             case "NEURAL":
-                body = "Model: " + JarvisPrefs.getModel(this) +
+                body = "Model: " + PapyJarvisPrefs.getModel(this) +
                        "\nFallback: gemini-3.5-flash -> gemini-2.5-flash-lite" +
-                       "\nAPI Key: " + (JarvisPrefs.getApiKey(this).isEmpty() ? "NOT SET" : "CONFIGURED");
+                       "\nAPI Key: " + (PapyJarvisPrefs.getApiKey(this).isEmpty() ? "NOT SET" : "CONFIGURED");
                 actionLabel = "CLEAR CTX";
                 action = () -> {
                     GeminiBrain.clearHistory();
@@ -509,7 +509,7 @@ public class MainActivity extends Activity {
                 action = () -> submitCommand("Summarize what is currently on my screen");
                 break;
             case "MEMORY":
-                body = JarvisMemory.getSummary(this);
+                body = PapyJarvisMemory.getSummary(this);
                 break;
             case "TOOLS":
                 body = "Active Tools:\n- Real-Time Google Search\n- Live Weather (wttr.in)\n- Alarm Reminders\n- Daily Briefing";
@@ -519,16 +519,16 @@ public class MainActivity extends Activity {
                     new Thread(() -> {
                         String brief = GeminiBrain.generateBriefing(this);
                         runOnUiThread(() -> {
-                            appendLog("J.A.R.V.I.S.", brief, "#00F0FF");
+                            appendLog("PapyJARVIS-Al-Android", brief, "#00F0FF");
                             speakIfEnabled(brief);
                         });
                     }).start();
                 };
                 break;
             case "VOICE":
-                body = "Engine: " + JarvisPrefs.getVoiceEngine(this) +
-                       "\nWake Mode: " + JarvisPrefs.getWakeMode(this) +
-                       "\nLanguage: " + JarvisPrefs.getVoiceLang(this);
+                body = "Engine: " + PapyJarvisPrefs.getVoiceEngine(this) +
+                       "\nWake Mode: " + PapyJarvisPrefs.getWakeMode(this) +
+                       "\nLanguage: " + PapyJarvisPrefs.getVoiceLang(this);
                 actionLabel = "SETTINGS";
                 action = () -> startActivity(new Intent(this, SettingsActivity.class));
                 break;
@@ -569,10 +569,10 @@ public class MainActivity extends Activity {
     }
 
     private void speakIfEnabled(String text) {
-        if (!JarvisPrefs.isVoiceReplyEnabled(this)) return;
-        Intent i = new Intent(this, JarvisService.class);
-        i.setAction(JarvisService.ACTION_SPEAK);
-        i.putExtra(JarvisService.EXTRA_TEXT, text);
+        if (!PapyJarvisPrefs.isVoiceReplyEnabled(this)) return;
+        Intent i = new Intent(this, PapyJarvisService.class);
+        i.setAction(PapyJarvisService.ACTION_SPEAK);
+        i.putExtra(PapyJarvisService.EXTRA_TEXT, text);
         startService(i);
     }
 
@@ -641,7 +641,7 @@ public class MainActivity extends Activity {
             Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-            String lang = JarvisPrefs.getVoiceLang(this);
+            String lang = PapyJarvisPrefs.getVoiceLang(this);
             if (!"auto".equals(lang)) {
                 intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
             }
@@ -746,16 +746,16 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void startJarvisService() {
-        Intent i = new Intent(this, JarvisService.class);
-        i.setAction(JarvisService.ACTION_UPDATE);
+    private void startPapyJarvisService() {
+        Intent i = new Intent(this, PapyJarvisService.class);
+        i.setAction(PapyJarvisService.ACTION_UPDATE);
         startForegroundService(i);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        IntentFilter f = new IntentFilter(JarvisService.ACTION_EVENT);
+        IntentFilter f = new IntentFilter(PapyJarvisService.ACTION_EVENT);
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(serviceReceiver, f, RECEIVER_NOT_EXPORTED);
         } else {
@@ -763,7 +763,7 @@ public class MainActivity extends Activity {
         }
         handler.post(telemetryTicker);
         if (subTitleTv != null) {
-            subTitleTv.setText("NEURAL CORE • " + JarvisPrefs.getProviderLabel(JarvisPrefs.getAiProvider(this)));
+            subTitleTv.setText("NEURAL CORE • " + PapyJarvisPrefs.getProviderLabel(PapyJarvisPrefs.getAiProvider(this)));
         }
         new Thread(() -> {
             String priv = RootShell.getActivePrivilegeMode();

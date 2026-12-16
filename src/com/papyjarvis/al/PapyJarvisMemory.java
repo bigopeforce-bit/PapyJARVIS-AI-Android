@@ -1,12 +1,12 @@
-package com.jarvis.ai;
+package com.papyjarvis.al;
 
 import android.content.Context;
 import android.content.SharedPreferences;
 import java.util.Iterator;
 import org.json.JSONObject;
 
-public final class JarvisMemory {
-    private static final String PREF = "jarvis_memory";
+public final class PapyJarvisMemory {
+    private static final String PREF = "papyjarvis_memory";
     private static final String KEY_FACTS = "facts_json";
 
     private static JSONObject load(Context ctx) {

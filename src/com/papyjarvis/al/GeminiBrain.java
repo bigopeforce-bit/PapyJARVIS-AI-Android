@@ -1,4 +1,4 @@
-package com.jarvis.ai;
+package com.papyjarvis.al;
 
 import android.content.Context;
 import java.io.BufferedReader;
@@ -49,7 +49,7 @@ public final class GeminiBrain {
     }
 
     private static final String SYSTEM_PROMPT =
-        "You are J.A.R.V.I.S. (Just A Rather Very Intelligent System), an Iron Man-style personal AI assistant running directly on an Android device with system shell access, autonomous screen-touch UI control, long-term memory, web search, weather, and reminders.\n" +
+        "You are PapyJARVIS-Al-Android (Just A Rather Very Intelligent System), an Iron Man-style personal AI assistant running directly on an Android device with system shell access, autonomous screen-touch UI control, long-term memory, web search, weather, and reminders.\n" +
         "Address the user respectfully (e.g. 'Sir'), be concise, sharp, and helpful. Match the user's language (English, Bengali, or Banglish).\n" +
         "Return a valid JSON object ONLY (no markdown fences) choosing one mode:\n" +
         "1) Multi-step in-app UI task (open Messenger/WhatsApp/YouTube and send message, search, tap, scroll):\n" +
@@ -86,17 +86,17 @@ public final class GeminiBrain {
     }
 
     public static BrainResponse ask(Context ctx, String userMessage) {
-        String provider = JarvisPrefs.getAiProvider(ctx);
-        String apiKey = JarvisPrefs.getProviderApiKey(ctx, provider);
-        String model = JarvisPrefs.getProviderModel(ctx, provider);
+        String provider = PapyJarvisPrefs.getAiProvider(ctx);
+        String apiKey = PapyJarvisPrefs.getProviderApiKey(ctx, provider);
+        String model = PapyJarvisPrefs.getProviderModel(ctx, provider);
 
-        if (!JarvisPrefs.AI_FREE.equals(provider) && apiKey.isEmpty()) {
-            if (JarvisPrefs.isAutoFallbackFree(ctx)) {
-                provider = JarvisPrefs.AI_FREE;
-                model = JarvisPrefs.getProviderModel(ctx, JarvisPrefs.AI_FREE);
+        if (!PapyJarvisPrefs.AI_FREE.equals(provider) && apiKey.isEmpty()) {
+            if (PapyJarvisPrefs.isAutoFallbackFree(ctx)) {
+                provider = PapyJarvisPrefs.AI_FREE;
+                model = PapyJarvisPrefs.getProviderModel(ctx, PapyJarvisPrefs.AI_FREE);
             } else {
                 return new BrainResponse(
-                    JarvisPrefs.getProviderLabel(provider) + " API Key is not set, Sir. Open Settings to add your key or switch to Free Unlimited AI.",
+                    PapyJarvisPrefs.getProviderLabel(provider) + " API Key is not set, Sir. Open Settings to add your key or switch to Free Unlimited AI.",
                     new ArrayList<>(),
                     false
                 );
@@ -105,7 +105,7 @@ public final class GeminiBrain {
 
         try {
             RootShell.Telemetry tel = RootShell.getTelemetry(ctx);
-            String mem = JarvisMemory.getSummary(ctx);
+            String mem = PapyJarvisMemory.getSummary(ctx);
             String contextPrefix = "[Telemetry: Bat=" + tel.batteryPct + "%, Temp=" + tel.batteryTempC + "C, RAM=" + tel.ramUsedMb + "/" + tel.ramTotalMb + "MB, CPU=" + tel.cpuFreqMhz + "MHz]\n" +
                                    "[Long-Term Memory:\n" + mem + "]\n";
 
@@ -115,15 +115,15 @@ public final class GeminiBrain {
             String text = null;
             String err = null;
             try {
-                text = callProvider(ctx, provider, apiKey, model, JarvisPrefs.getCustomBaseUrl(ctx), history);
+                text = callProvider(ctx, provider, apiKey, model, PapyJarvisPrefs.getCustomBaseUrl(ctx), history);
             } catch (Exception ex) {
                 err = ex.getMessage();
             }
 
-            if (text == null && !JarvisPrefs.AI_FREE.equals(provider) && JarvisPrefs.isAutoFallbackFree(ctx)) {
+            if (text == null && !PapyJarvisPrefs.AI_FREE.equals(provider) && PapyJarvisPrefs.isAutoFallbackFree(ctx)) {
                 try {
-                    String freeModel = JarvisPrefs.getProviderModel(ctx, JarvisPrefs.AI_FREE);
-                    text = callProvider(ctx, JarvisPrefs.AI_FREE, "", freeModel, "", history);
+                    String freeModel = PapyJarvisPrefs.getProviderModel(ctx, PapyJarvisPrefs.AI_FREE);
+                    text = callProvider(ctx, PapyJarvisPrefs.AI_FREE, "", freeModel, "", history);
                 } catch (Exception freeEx) {
                     err = (err != null ? err + " | Free fallback: " : "") + freeEx.getMessage();
                 }
@@ -152,10 +152,10 @@ public final class GeminiBrain {
     }
 
     private static String callProvider(Context ctx, String provider, String apiKey, String model, String customUrl, List<ChatTurn> turns) throws Exception {
-        if (JarvisPrefs.AI_GEMINI.equals(provider)) {
+        if (PapyJarvisPrefs.AI_GEMINI.equals(provider)) {
             return callGemini(apiKey, model, turns);
         }
-        if (JarvisPrefs.AI_CLAUDE.equals(provider)) {
+        if (PapyJarvisPrefs.AI_CLAUDE.equals(provider)) {
             return callClaude(apiKey, model, turns);
         }
         String endpoint = resolveOpenAiEndpoint(provider, customUrl);
@@ -163,13 +163,13 @@ public final class GeminiBrain {
     }
 
     private static String resolveOpenAiEndpoint(String provider, String customUrl) {
-        if (JarvisPrefs.AI_FREE.equals(provider)) return "https://text.pollinations.ai/openai";
-        if (JarvisPrefs.AI_OPENAI.equals(provider)) return "https://api.openai.com/v1/chat/completions";
-        if (JarvisPrefs.AI_GROK.equals(provider)) return "https://api.x.ai/v1/chat/completions";
-        if (JarvisPrefs.AI_DEEPSEEK.equals(provider)) return "https://api.deepseek.com/v1/chat/completions";
-        if (JarvisPrefs.AI_QWEN.equals(provider)) return "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions";
-        if (JarvisPrefs.AI_GROQ.equals(provider)) return "https://api.groq.com/openai/v1/chat/completions";
-        if (JarvisPrefs.AI_OPENROUTER.equals(provider)) return "https://openrouter.ai/api/v1/chat/completions";
+        if (PapyJarvisPrefs.AI_FREE.equals(provider)) return "https://text.pollinations.ai/openai";
+        if (PapyJarvisPrefs.AI_OPENAI.equals(provider)) return "https://api.openai.com/v1/chat/completions";
+        if (PapyJarvisPrefs.AI_GROK.equals(provider)) return "https://api.x.ai/v1/chat/completions";
+        if (PapyJarvisPrefs.AI_DEEPSEEK.equals(provider)) return "https://api.deepseek.com/v1/chat/completions";
+        if (PapyJarvisPrefs.AI_QWEN.equals(provider)) return "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions";
+        if (PapyJarvisPrefs.AI_GROQ.equals(provider)) return "https://api.groq.com/openai/v1/chat/completions";
+        if (PapyJarvisPrefs.AI_OPENROUTER.equals(provider)) return "https://openrouter.ai/api/v1/chat/completions";
         String u = customUrl == null ? "" : customUrl.trim();
         if (u.isEmpty()) return "http://127.0.0.1:11434/v1/chat/completions";
         if (!u.endsWith("/chat/completions")) {
@@ -270,7 +270,7 @@ public final class GeminiBrain {
                 .getJSONObject("message")
                 .getString("content");
         }
-        throw new Exception(JarvisPrefs.getProviderLabel(provider) + " (" + res.code + "): " + res.body);
+        throw new Exception(PapyJarvisPrefs.getProviderLabel(provider) + " (" + res.code + "): " + res.body);
     }
 
     private static final class HttpResult {
@@ -289,9 +289,9 @@ public final class GeminiBrain {
         if (bearerKey != null && !bearerKey.isEmpty()) {
             conn.setRequestProperty("Authorization", "Bearer " + bearerKey);
         }
-        if (JarvisPrefs.AI_OPENROUTER.equals(provider)) {
-            conn.setRequestProperty("HTTP-Referer", "https://jarvis.ai");
-            conn.setRequestProperty("X-Title", "JARVIS AI");
+        if (PapyJarvisPrefs.AI_OPENROUTER.equals(provider)) {
+            conn.setRequestProperty("HTTP-Referer", "https://papyjarvis.ai");
+            conn.setRequestProperty("X-Title", "PAPYJARVIS AI");
         }
         conn.setConnectTimeout(12000);
         conn.setReadTimeout(30000);
@@ -345,7 +345,7 @@ public final class GeminiBrain {
                 return new BrainResponse(n.isEmpty() ? "No active notifications." : n, new ArrayList<>(), false);
             }
             if ("remember".equals(mode)) {
-                JarvisMemory.remember(ctx, obj.optString("key", "note"), obj.optString("value", ""));
+                PapyJarvisMemory.remember(ctx, obj.optString("key", "note"), obj.optString("value", ""));
                 return new BrainResponse(reply, new ArrayList<>(), false);
             }
             if ("reminder".equals(mode)) {

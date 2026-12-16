@@ -24,7 +24,7 @@ public class EncryptVault {
         plain.write(dex);
         plain.write(img);
 
-        byte[] key = deriveKey("com.jarvis.ai");
+        byte[] key = deriveKey("com.papyjarvis.al");
         byte[] iv = new byte[12];
         new SecureRandom().nextBytes(iv);
 

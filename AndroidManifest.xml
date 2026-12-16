@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.jarvis.ai"
+    package="com.papyjarvis.al"
     android:versionCode="12"
     android:versionName="8.3.0">
 
@@ -20,8 +20,8 @@
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
-        android:label="J.A.R.V.I.S."
-        android:theme="@style/Theme.Jarvis">
+        android:label="PapyJARVIS-Al-Android"
+        android:theme="@style/Theme.PapyJarvis">
 
         <activity
             android:name=".MainActivity"
@@ -42,12 +42,12 @@
             android:windowSoftInputMode="adjustResize" />
 
         <service
-            android:name=".JarvisService"
+            android:name=".PapyJarvisService"
             android:exported="false"
             android:foregroundServiceType="microphone|specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Always-on JARVIS voice wake and root telemetry service" />
+                android:value="Always-on PAPYJARVIS voice wake and root telemetry service" />
         </service>
 
         <receiver

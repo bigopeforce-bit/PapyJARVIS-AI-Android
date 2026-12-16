@@ -1,4 +1,4 @@
-package com.jarvis.ai;
+package com.papyjarvis.al;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -99,7 +99,7 @@ public class SettingsActivity extends Activity {
 
         // Card 1: AI Neural Core (Multi-Provider)
         LinearLayout cNeural = makeCard(root, "AI NEURAL CORE");
-        selectedProvider = JarvisPrefs.getAiProvider(this);
+        selectedProvider = PapyJarvisPrefs.getAiProvider(this);
 
         addSubLabel(cNeural, "AI Engine Provider");
         HorizontalScrollView provScroll = new HorizontalScrollView(this);
@@ -111,15 +111,15 @@ public class SettingsActivity extends Activity {
         cNeural.addView(provScroll);
 
         apiKeyLabelTv = addSubLabelRet(cNeural, "API Key");
-        apiKeyEt = makeStyledField(JarvisPrefs.getProviderApiKey(this, selectedProvider), false);
+        apiKeyEt = makeStyledField(PapyJarvisPrefs.getProviderApiKey(this, selectedProvider), false);
         cNeural.addView(apiKeyEt);
 
         customUrlLabelTv = addSubLabelRet(cNeural, "Custom OpenAI Base URL");
-        customUrlEt = makeStyledField(JarvisPrefs.getCustomBaseUrl(this), false);
+        customUrlEt = makeStyledField(PapyJarvisPrefs.getCustomBaseUrl(this), false);
         cNeural.addView(customUrlEt);
 
         addSubLabel(cNeural, "Model");
-        modelEt = makeStyledField(JarvisPrefs.getProviderModel(this, selectedProvider), false);
+        modelEt = makeStyledField(PapyJarvisPrefs.getProviderModel(this, selectedProvider), false);
         cNeural.addView(modelEt);
 
         HorizontalScrollView presetScroll = new HorizontalScrollView(this);
@@ -130,8 +130,8 @@ public class SettingsActivity extends Activity {
         presetScroll.addView(modelPresetsRow);
         cNeural.addView(presetScroll);
 
-        callNameEt = addField(cNeural, "Call Me (Name / Title)", JarvisPrefs.getCallName(this), false);
-        fallbackSwitch = addSwitch(cNeural, "Auto-Fallback to Free Unlimited AI on Error", JarvisPrefs.isAutoFallbackFree(this));
+        callNameEt = addField(cNeural, "Call Me (Name / Title)", PapyJarvisPrefs.getCallName(this), false);
+        fallbackSwitch = addSwitch(cNeural, "Auto-Fallback to Free Unlimited AI on Error", PapyJarvisPrefs.isAutoFallbackFree(this));
 
         aiTestStatusTv = new TextView(this);
         aiTestStatusTv.setTextColor(Color.parseColor("#94A3B8"));
@@ -146,7 +146,7 @@ public class SettingsActivity extends Activity {
             String curModel = modelEt.getText().toString().trim();
             String curUrl = customUrlEt.getText().toString().trim();
             aiTestStatusTv.setTextColor(Color.parseColor("#00E5FF"));
-            aiTestStatusTv.setText("Testing " + JarvisPrefs.getProviderLabel(curProv) + " (" + curModel + ")...");
+            aiTestStatusTv.setText("Testing " + PapyJarvisPrefs.getProviderLabel(curProv) + " (" + curModel + ")...");
             new Thread(() -> {
                 String res = GeminiBrain.testConnection(this, curProv, curKey, curModel, curUrl);
                 runOnUiThread(() -> {
@@ -179,9 +179,9 @@ public class SettingsActivity extends Activity {
         execGroup.addView(rbExecAdb);
         cExec.addView(execGroup);
 
-        String exMode = JarvisPrefs.getExecMode(this);
-        if (JarvisPrefs.EXEC_MODE_ROOT.equals(exMode)) rbExecRoot.setChecked(true);
-        else if (JarvisPrefs.EXEC_MODE_ADB.equals(exMode)) rbExecAdb.setChecked(true);
+        String exMode = PapyJarvisPrefs.getExecMode(this);
+        if (PapyJarvisPrefs.EXEC_MODE_ROOT.equals(exMode)) rbExecRoot.setChecked(true);
+        else if (PapyJarvisPrefs.EXEC_MODE_ADB.equals(exMode)) rbExecAdb.setChecked(true);
         else rbExecAuto.setChecked(true);
 
         Button adbSetupBtn = makeActionBtn("SETUP IN-APP WIRELESS ADB (NON-ROOT)", "#0D1528", "#00E5FF", "#00E5FF");
@@ -190,10 +190,10 @@ public class SettingsActivity extends Activity {
 
         // Card 1.8: AndroDive Autonomous Engine
         LinearLayout cAndroDive = makeCard(root, "ANDRODIVE ENGINE // AUTONOMOUS CONTROL");
-        androVisionSwitch = addSwitch(cAndroDive, "Hybrid Vision + UI Tree Capture", JarvisPrefs.isAndroDiveVisionEnabled(this));
-        androGateSwitch = addSwitch(cAndroDive, "Destructive Action Gate (Confirm?)", JarvisPrefs.isAndroDiveConfirmGate(this));
-        androHudExclSwitch = addSwitch(cAndroDive, "Exclude Live HUD During Capture", JarvisPrefs.isAndroDiveHudExclude(this));
-        androMcpSwitch = addSwitch(cAndroDive, "Local MCP Server (127.0.0.1:8765)", JarvisPrefs.isAndroDiveMcpEnabled(this));
+        androVisionSwitch = addSwitch(cAndroDive, "Hybrid Vision + UI Tree Capture", PapyJarvisPrefs.isAndroDiveVisionEnabled(this));
+        androGateSwitch = addSwitch(cAndroDive, "Destructive Action Gate (Confirm?)", PapyJarvisPrefs.isAndroDiveConfirmGate(this));
+        androHudExclSwitch = addSwitch(cAndroDive, "Exclude Live HUD During Capture", PapyJarvisPrefs.isAndroDiveHudExclude(this));
+        androMcpSwitch = addSwitch(cAndroDive, "Local MCP Server (127.0.0.1:8765)", PapyJarvisPrefs.isAndroDiveMcpEnabled(this));
 
         Button doctorBtn = makeActionBtn("RUN ANDRODIVE DOCTOR & BENCH", "#0D1528", "#00E5FF", "#00E5FF");
         doctorBtn.setOnClickListener(v -> showAndroDiveDoctorDialog());
@@ -211,14 +211,14 @@ public class SettingsActivity extends Activity {
         engineGroup.addView(engLocal);
         cVoice.addView(engineGroup);
 
-        String eng = JarvisPrefs.getVoiceEngine(this);
-        if (JarvisPrefs.VOICE_ENGINE_CLOUD.equals(eng)) engCloud.setChecked(true);
-        else if (JarvisPrefs.VOICE_ENGINE_LOCAL.equals(eng)) engLocal.setChecked(true);
+        String eng = PapyJarvisPrefs.getVoiceEngine(this);
+        if (PapyJarvisPrefs.VOICE_ENGINE_CLOUD.equals(eng)) engCloud.setChecked(true);
+        else if (PapyJarvisPrefs.VOICE_ENGINE_LOCAL.equals(eng)) engLocal.setChecked(true);
         else engUnlimited.setChecked(true);
 
         addSubLabel(cVoice, "Unlimited Free Voice Tone (Male / Original)");
         pitchGroup = new RadioGroup(this);
-        pDeep = makeRadio("Deep Male JARVIS (0.78x)");
+        pDeep = makeRadio("Deep Male PAPYJARVIS (0.78x)");
         pCrisp = makeRadio("Crisp Male (0.86x)");
         pOrig = makeRadio("Original Natural (1.0x)");
         pitchGroup.addView(pDeep);
@@ -226,7 +226,7 @@ public class SettingsActivity extends Activity {
         pitchGroup.addView(pOrig);
         cVoice.addView(pitchGroup);
 
-        float curPitch = JarvisPrefs.getFreeTtsPitch(this);
+        float curPitch = PapyJarvisPrefs.getFreeTtsPitch(this);
         if (curPitch <= 0.81f) pDeep.setChecked(true);
         else if (curPitch <= 0.93f) pCrisp.setChecked(true);
         else pOrig.setChecked(true);
@@ -251,7 +251,7 @@ public class SettingsActivity extends Activity {
         voiceGroup.addView(vKore);
         cVoice.addView(voiceGroup);
 
-        String curVoice = JarvisPrefs.getTtsVoice(this);
+        String curVoice = PapyJarvisPrefs.getTtsVoice(this);
         if ("Orus".equals(curVoice)) vOrus.setChecked(true);
         else if ("Fenrir".equals(curVoice)) vFenrir.setChecked(true);
         else if ("Puck".equals(curVoice)) vPuck.setChecked(true);
@@ -260,19 +260,19 @@ public class SettingsActivity extends Activity {
 
         Button testVoiceBtn = makeActionBtn("TEST VOICE", "#0D1528", "#00E5FF", "#00E5FF");
         testVoiceBtn.setOnClickListener(v -> {
-            JarvisPrefs.setTtsVoice(this, selectedVoice());
-            JarvisPrefs.setVoiceEngine(this, selectedEngine());
-            JarvisPrefs.setFreeTtsPitch(this, selectedPitch());
+            PapyJarvisPrefs.setTtsVoice(this, selectedVoice());
+            PapyJarvisPrefs.setVoiceEngine(this, selectedEngine());
+            PapyJarvisPrefs.setFreeTtsPitch(this, selectedPitch());
 
         int exId = execGroup.getCheckedRadioButtonId();
-        if (exId == rbExecRoot.getId()) JarvisPrefs.setExecMode(this, JarvisPrefs.EXEC_MODE_ROOT);
-        else if (exId == rbExecAdb.getId()) JarvisPrefs.setExecMode(this, JarvisPrefs.EXEC_MODE_ADB);
-        else JarvisPrefs.setExecMode(this, JarvisPrefs.EXEC_MODE_AUTO);
+        if (exId == rbExecRoot.getId()) PapyJarvisPrefs.setExecMode(this, PapyJarvisPrefs.EXEC_MODE_ROOT);
+        else if (exId == rbExecAdb.getId()) PapyJarvisPrefs.setExecMode(this, PapyJarvisPrefs.EXEC_MODE_ADB);
+        else PapyJarvisPrefs.setExecMode(this, PapyJarvisPrefs.EXEC_MODE_AUTO);
         RootShell.invalidatePrivilegeCache();
-            JarvisPrefs.setApiKey(this, apiKeyEt.getText().toString());
-            Intent svc = new Intent(this, JarvisService.class);
-            svc.setAction(JarvisService.ACTION_SPEAK);
-            svc.putExtra(JarvisService.EXTRA_TEXT, "All systems online and operational, " + callNameEt.getText().toString().trim() + ".");
+            PapyJarvisPrefs.setApiKey(this, apiKeyEt.getText().toString());
+            Intent svc = new Intent(this, PapyJarvisService.class);
+            svc.setAction(PapyJarvisService.ACTION_SPEAK);
+            svc.putExtra(PapyJarvisService.EXTRA_TEXT, "All systems online and operational, " + callNameEt.getText().toString().trim() + ".");
             startForegroundService(svc);
         });
         cVoice.addView(testVoiceBtn, btnLp(dp(10)));
@@ -287,16 +287,16 @@ public class SettingsActivity extends Activity {
         langGroup.addView(lBn);
         cVoice.addView(langGroup);
 
-        String curLang = JarvisPrefs.getVoiceLang(this);
+        String curLang = PapyJarvisPrefs.getVoiceLang(this);
         if ("en-US".equals(curLang)) lEn.setChecked(true);
         else if ("bn-BD".equals(curLang)) lBn.setChecked(true);
         else lAuto.setChecked(true);
 
-        voiceSwitch = addSwitch(cVoice, "Spoken Replies (TTS)", JarvisPrefs.isVoiceReplyEnabled(this));
+        voiceSwitch = addSwitch(cVoice, "Spoken Replies (TTS)", PapyJarvisPrefs.isVoiceReplyEnabled(this));
 
         // Card 3: Wake Word & Floating Orb
         LinearLayout cOrb = makeCard(root, "WAKE WORD & FLOATING ORB");
-        addSubLabel(cOrb, "Wake Word Mode (\"Jarvis\")");
+        addSubLabel(cOrb, "Wake Word Mode (\"PapyJarvis\")");
         wakeGroup = new RadioGroup(this);
         rbOff = makeRadio("Off (Manual Tap Only - Saves Battery)");
         rbScreenOn = makeRadio("Screen-On Only");
@@ -306,33 +306,33 @@ public class SettingsActivity extends Activity {
         wakeGroup.addView(rbAlwaysOn);
         cOrb.addView(wakeGroup);
 
-        String mode = JarvisPrefs.getWakeMode(this);
-        if (JarvisPrefs.WAKE_SCREEN_ON.equals(mode)) rbScreenOn.setChecked(true);
-        else if (JarvisPrefs.WAKE_ALWAYS_ON.equals(mode)) rbAlwaysOn.setChecked(true);
+        String mode = PapyJarvisPrefs.getWakeMode(this);
+        if (PapyJarvisPrefs.WAKE_SCREEN_ON.equals(mode)) rbScreenOn.setChecked(true);
+        else if (PapyJarvisPrefs.WAKE_ALWAYS_ON.equals(mode)) rbAlwaysOn.setChecked(true);
         else rbOff.setChecked(true);
 
-        orbSwitch = addSwitch(cOrb, "Floating Orb Overlay", JarvisPrefs.isOrbEnabled(this));
+        orbSwitch = addSwitch(cOrb, "Floating Orb Overlay", PapyJarvisPrefs.isOrbEnabled(this));
 
         addSubLabel(cOrb, "Orb Double-Tap Action");
         doubleTapGroup = new RadioGroup(this);
         dtQuick = makeRadio("Open Quick-Command Box");
         dtTorch = makeRadio("Toggle Flashlight");
-        dtHud = makeRadio("Open Full J.A.R.V.I.S. HUD");
+        dtHud = makeRadio("Open Full PapyJARVIS-Al-Android HUD");
         doubleTapGroup.addView(dtQuick);
         doubleTapGroup.addView(dtTorch);
         doubleTapGroup.addView(dtHud);
         cOrb.addView(doubleTapGroup);
 
-        String dt = JarvisPrefs.getOrbDoubleTapAction(this);
-        if (JarvisPrefs.DOUBLE_TAP_TORCH.equals(dt)) dtTorch.setChecked(true);
-        else if (JarvisPrefs.DOUBLE_TAP_HUD.equals(dt)) dtHud.setChecked(true);
+        String dt = PapyJarvisPrefs.getOrbDoubleTapAction(this);
+        if (PapyJarvisPrefs.DOUBLE_TAP_TORCH.equals(dt)) dtTorch.setChecked(true);
+        else if (PapyJarvisPrefs.DOUBLE_TAP_HUD.equals(dt)) dtHud.setChecked(true);
         else dtQuick.setChecked(true);
 
         // Card 4: Security & Unlock
         LinearLayout cSec = makeCard(root, "SECURITY & VOICE UNLOCK");
-        shieldSwitch = addSwitch(cSec, "Root Safety Shield (Confirm Dangerous Cmds)", JarvisPrefs.isSafetyShieldEnabled(this));
-        pinEt = addField(cSec, "Device Unlock PIN", JarvisPrefs.getUnlockPin(this), true);
-        phraseEt = addField(cSec, "Unlock Passphrase", JarvisPrefs.getUnlockPassphrase(this), false);
+        shieldSwitch = addSwitch(cSec, "Root Safety Shield (Confirm Dangerous Cmds)", PapyJarvisPrefs.isSafetyShieldEnabled(this));
+        pinEt = addField(cSec, "Device Unlock PIN", PapyJarvisPrefs.getUnlockPin(this), true);
+        phraseEt = addField(cSec, "Unlock Passphrase", PapyJarvisPrefs.getUnlockPassphrase(this), false);
 
         // Card 5: Maintenance
         LinearLayout cMaint = makeCard(root, "STORAGE & MAINTENANCE");
@@ -340,7 +340,7 @@ public class SettingsActivity extends Activity {
         maintRow.setOrientation(LinearLayout.HORIZONTAL);
         Button clrMem = makeActionBtn("CLEAR MEMORY", "#0D1528", "#8B5CF6", "#C4B5FD");
         clrMem.setOnClickListener(v -> {
-            JarvisMemory.clearAll(this);
+            PapyJarvisMemory.clearAll(this);
             Toast.makeText(this, "Long-term memory cleared", Toast.LENGTH_SHORT).show();
         });
         maintRow.addView(clrMem, new LinearLayout.LayoutParams(0, dp(40), 1f));
@@ -497,10 +497,10 @@ public class SettingsActivity extends Activity {
                     addSubLabel(localVoiceGallery, "No extra system voices found.");
                     return;
                 }
-                boolean localActive = JarvisPrefs.VOICE_ENGINE_LOCAL.equals(JarvisPrefs.getVoiceEngine(this));
+                boolean localActive = PapyJarvisPrefs.VOICE_ENGINE_LOCAL.equals(PapyJarvisPrefs.getVoiceEngine(this));
                 for (Voice v : picked) {
                     boolean isBn = "bn".equals(v.getLocale().getLanguage());
-                    String selected = isBn ? JarvisPrefs.getLocalBnVoice(this) : JarvisPrefs.getLocalEnVoice(this);
+                    String selected = isBn ? PapyJarvisPrefs.getLocalBnVoice(this) : PapyJarvisPrefs.getLocalEnVoice(this);
                     boolean isSel = v.getName().equals(selected);
 
                     LinearLayout row = new LinearLayout(this);
@@ -531,10 +531,10 @@ public class SettingsActivity extends Activity {
 
                     Button prev = makeActionBtn("▶", "#0D1528", "#00E5FF", "#00E5FF");
                     prev.setOnClickListener(x -> {
-                        Intent svc = new Intent(this, JarvisService.class);
-                        svc.setAction(JarvisService.ACTION_PREVIEW_LOCAL);
-                        svc.putExtra(JarvisService.EXTRA_VOICE_NAME, v.getName());
-                        svc.putExtra(JarvisService.EXTRA_TEXT, isBn ? "সব সিস্টেম চালু আছে স্যার।" : "All systems online and operational, Sir.");
+                        Intent svc = new Intent(this, PapyJarvisService.class);
+                        svc.setAction(PapyJarvisService.ACTION_PREVIEW_LOCAL);
+                        svc.putExtra(PapyJarvisService.EXTRA_VOICE_NAME, v.getName());
+                        svc.putExtra(PapyJarvisService.EXTRA_TEXT, isBn ? "সব সিস্টেম চালু আছে স্যার।" : "All systems online and operational, Sir.");
                         startForegroundService(svc);
                     });
                     LinearLayout.LayoutParams pLp = new LinearLayout.LayoutParams(dp(40), dp(30));
@@ -543,12 +543,12 @@ public class SettingsActivity extends Activity {
 
                     Button useBtn = makeActionBtn((isSel && localActive) ? "ACTIVE" : "USE", (isSel && localActive) ? "#00E5FF" : "#0D1528", "#00E5FF", (isSel && localActive) ? "#060A17" : "#00E5FF");
                     useBtn.setOnClickListener(x -> {
-                        if (isBn) JarvisPrefs.setLocalBnVoice(this, v.getName());
-                        else JarvisPrefs.setLocalEnVoice(this, v.getName());
-                        JarvisPrefs.setVoiceEngine(this, JarvisPrefs.VOICE_ENGINE_LOCAL);
+                        if (isBn) PapyJarvisPrefs.setLocalBnVoice(this, v.getName());
+                        else PapyJarvisPrefs.setLocalEnVoice(this, v.getName());
+                        PapyJarvisPrefs.setVoiceEngine(this, PapyJarvisPrefs.VOICE_ENGINE_LOCAL);
                         engLocal.setChecked(true);
-                        Intent svc = new Intent(this, JarvisService.class);
-                        svc.setAction(JarvisService.ACTION_UPDATE);
+                        Intent svc = new Intent(this, PapyJarvisService.class);
+                        svc.setAction(PapyJarvisService.ACTION_UPDATE);
                         startForegroundService(svc);
                         loadVoiceGallery();
                         Toast.makeText(this, "Neural Voice active: " + tag, Toast.LENGTH_SHORT).show();
@@ -579,52 +579,52 @@ public class SettingsActivity extends Activity {
 
     private String selectedEngine() {
         int id = engineGroup.getCheckedRadioButtonId();
-        if (id == engCloud.getId()) return JarvisPrefs.VOICE_ENGINE_CLOUD;
-        if (id == engLocal.getId()) return JarvisPrefs.VOICE_ENGINE_LOCAL;
-        return JarvisPrefs.VOICE_ENGINE_UNLIMITED;
+        if (id == engCloud.getId()) return PapyJarvisPrefs.VOICE_ENGINE_CLOUD;
+        if (id == engLocal.getId()) return PapyJarvisPrefs.VOICE_ENGINE_LOCAL;
+        return PapyJarvisPrefs.VOICE_ENGINE_UNLIMITED;
     }
 
     private void saveAndClose() {
-        JarvisPrefs.setAiProvider(this, selectedProvider);
-        JarvisPrefs.setProviderApiKey(this, selectedProvider, apiKeyEt.getText().toString());
-        JarvisPrefs.setProviderModel(this, selectedProvider, modelEt.getText().toString());
-        JarvisPrefs.setCustomBaseUrl(this, customUrlEt.getText().toString());
-        JarvisPrefs.setAutoFallbackFree(this, fallbackSwitch.isChecked());
-        JarvisPrefs.setCallName(this, callNameEt.getText().toString());
-        JarvisPrefs.setUnlockPin(this, pinEt.getText().toString());
-        JarvisPrefs.setUnlockPassphrase(this, phraseEt.getText().toString());
-        JarvisPrefs.setTtsVoice(this, selectedVoice());
-        JarvisPrefs.setVoiceEngine(this, selectedEngine());
-        JarvisPrefs.setFreeTtsPitch(this, selectedPitch());
+        PapyJarvisPrefs.setAiProvider(this, selectedProvider);
+        PapyJarvisPrefs.setProviderApiKey(this, selectedProvider, apiKeyEt.getText().toString());
+        PapyJarvisPrefs.setProviderModel(this, selectedProvider, modelEt.getText().toString());
+        PapyJarvisPrefs.setCustomBaseUrl(this, customUrlEt.getText().toString());
+        PapyJarvisPrefs.setAutoFallbackFree(this, fallbackSwitch.isChecked());
+        PapyJarvisPrefs.setCallName(this, callNameEt.getText().toString());
+        PapyJarvisPrefs.setUnlockPin(this, pinEt.getText().toString());
+        PapyJarvisPrefs.setUnlockPassphrase(this, phraseEt.getText().toString());
+        PapyJarvisPrefs.setTtsVoice(this, selectedVoice());
+        PapyJarvisPrefs.setVoiceEngine(this, selectedEngine());
+        PapyJarvisPrefs.setFreeTtsPitch(this, selectedPitch());
 
         int exId = execGroup.getCheckedRadioButtonId();
-        if (exId == rbExecRoot.getId()) JarvisPrefs.setExecMode(this, JarvisPrefs.EXEC_MODE_ROOT);
-        else if (exId == rbExecAdb.getId()) JarvisPrefs.setExecMode(this, JarvisPrefs.EXEC_MODE_ADB);
-        else JarvisPrefs.setExecMode(this, JarvisPrefs.EXEC_MODE_AUTO);
+        if (exId == rbExecRoot.getId()) PapyJarvisPrefs.setExecMode(this, PapyJarvisPrefs.EXEC_MODE_ROOT);
+        else if (exId == rbExecAdb.getId()) PapyJarvisPrefs.setExecMode(this, PapyJarvisPrefs.EXEC_MODE_ADB);
+        else PapyJarvisPrefs.setExecMode(this, PapyJarvisPrefs.EXEC_MODE_AUTO);
         RootShell.invalidatePrivilegeCache();
 
         int lId = langGroup.getCheckedRadioButtonId();
-        if (lId == lEn.getId()) JarvisPrefs.setVoiceLang(this, "en-US");
-        else if (lId == lBn.getId()) JarvisPrefs.setVoiceLang(this, "bn-BD");
-        else JarvisPrefs.setVoiceLang(this, "auto");
+        if (lId == lEn.getId()) PapyJarvisPrefs.setVoiceLang(this, "en-US");
+        else if (lId == lBn.getId()) PapyJarvisPrefs.setVoiceLang(this, "bn-BD");
+        else PapyJarvisPrefs.setVoiceLang(this, "auto");
 
         int id = wakeGroup.getCheckedRadioButtonId();
-        if (id == rbOff.getId()) JarvisPrefs.setWakeMode(this, JarvisPrefs.WAKE_OFF);
-        else if (id == rbAlwaysOn.getId()) JarvisPrefs.setWakeMode(this, JarvisPrefs.WAKE_ALWAYS_ON);
-        else JarvisPrefs.setWakeMode(this, JarvisPrefs.WAKE_SCREEN_ON);
+        if (id == rbOff.getId()) PapyJarvisPrefs.setWakeMode(this, PapyJarvisPrefs.WAKE_OFF);
+        else if (id == rbAlwaysOn.getId()) PapyJarvisPrefs.setWakeMode(this, PapyJarvisPrefs.WAKE_ALWAYS_ON);
+        else PapyJarvisPrefs.setWakeMode(this, PapyJarvisPrefs.WAKE_SCREEN_ON);
 
         int dtId = doubleTapGroup.getCheckedRadioButtonId();
-        if (dtId == dtTorch.getId()) JarvisPrefs.setOrbDoubleTapAction(this, JarvisPrefs.DOUBLE_TAP_TORCH);
-        else if (dtId == dtHud.getId()) JarvisPrefs.setOrbDoubleTapAction(this, JarvisPrefs.DOUBLE_TAP_HUD);
-        else JarvisPrefs.setOrbDoubleTapAction(this, JarvisPrefs.DOUBLE_TAP_QUICK_BOX);
+        if (dtId == dtTorch.getId()) PapyJarvisPrefs.setOrbDoubleTapAction(this, PapyJarvisPrefs.DOUBLE_TAP_TORCH);
+        else if (dtId == dtHud.getId()) PapyJarvisPrefs.setOrbDoubleTapAction(this, PapyJarvisPrefs.DOUBLE_TAP_HUD);
+        else PapyJarvisPrefs.setOrbDoubleTapAction(this, PapyJarvisPrefs.DOUBLE_TAP_QUICK_BOX);
 
-        JarvisPrefs.setVoiceReplyEnabled(this, voiceSwitch.isChecked());
-        JarvisPrefs.setSafetyShieldEnabled(this, shieldSwitch.isChecked());
-        JarvisPrefs.setOrbEnabled(this, orbSwitch.isChecked());
-        JarvisPrefs.setAndroDiveVisionEnabled(this, androVisionSwitch.isChecked());
-        JarvisPrefs.setAndroDiveConfirmGate(this, androGateSwitch.isChecked());
-        JarvisPrefs.setAndroDiveHudExclude(this, androHudExclSwitch.isChecked());
-        JarvisPrefs.setAndroDiveMcpEnabled(this, androMcpSwitch.isChecked());
+        PapyJarvisPrefs.setVoiceReplyEnabled(this, voiceSwitch.isChecked());
+        PapyJarvisPrefs.setSafetyShieldEnabled(this, shieldSwitch.isChecked());
+        PapyJarvisPrefs.setOrbEnabled(this, orbSwitch.isChecked());
+        PapyJarvisPrefs.setAndroDiveVisionEnabled(this, androVisionSwitch.isChecked());
+        PapyJarvisPrefs.setAndroDiveConfirmGate(this, androGateSwitch.isChecked());
+        PapyJarvisPrefs.setAndroDiveHudExclude(this, androHudExclSwitch.isChecked());
+        PapyJarvisPrefs.setAndroDiveMcpEnabled(this, androMcpSwitch.isChecked());
         if (androMcpSwitch.isChecked()) AndroDiveMcpServer.start(this);
         else AndroDiveMcpServer.stop();
 
@@ -632,8 +632,8 @@ public class SettingsActivity extends Activity {
             startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
         }
 
-        Intent svc = new Intent(this, JarvisService.class);
-        svc.setAction(JarvisService.ACTION_UPDATE);
+        Intent svc = new Intent(this, PapyJarvisService.class);
+        svc.setAction(PapyJarvisService.ACTION_UPDATE);
         startForegroundService(svc);
 
         Toast.makeText(this, "Settings saved", Toast.LENGTH_SHORT).show();
@@ -659,7 +659,7 @@ public class SettingsActivity extends Activity {
                     adbStatusTv.setText("● ACTIVE: ROOT (uid=0)" + (shizuku ? " • Shizuku detected" : ""));
                     adbStatusTv.setTextColor(Color.parseColor("#34D399"));
                 } else if (RootShell.PRIV_ADB.equals(mode)) {
-                    adbStatusTv.setText("● ACTIVE: IN-APP ADB (uid=2000, port " + JarvisPrefs.getAdbPort(this) + ")");
+                    adbStatusTv.setText("● ACTIVE: IN-APP ADB (uid=2000, port " + PapyJarvisPrefs.getAdbPort(this) + ")");
                     adbStatusTv.setTextColor(Color.parseColor("#00E5FF"));
                 } else {
                     adbStatusTv.setText("● LIMITED: NO ROOT / ADB NOT CONNECTED");
@@ -698,7 +698,7 @@ public class SettingsActivity extends Activity {
         box.setBackgroundColor(Color.parseColor("#0B1221"));
 
         TextView info = new TextView(this);
-        info.setText("Non-root users can grant JARVIS full shell power (Screen Agent, Voice Unlock, App Control, Boost) via In-App Wireless ADB:\n\n"
+        info.setText("Non-root users can grant PAPYJARVIS full shell power (Screen Agent, Voice Unlock, App Control, Boost) via In-App Wireless ADB:\n\n"
             + "1. Open Developer Options & enable Wireless Debugging (or ADB over TCP on port 5555).\n"
             + "2. Enter the ADB port below and tap CONNECT & AUTHORIZE.\n"
             + "3. Tap 'Allow' on Android's debugging prompt.");
@@ -708,7 +708,7 @@ public class SettingsActivity extends Activity {
 
         EditText portEt = new EditText(this);
         portEt.setInputType(InputType.TYPE_CLASS_NUMBER);
-        portEt.setText(String.valueOf(JarvisPrefs.getAdbPort(this)));
+        portEt.setText(String.valueOf(PapyJarvisPrefs.getAdbPort(this)));
         portEt.setTextColor(Color.parseColor("#E6F7FF"));
         portEt.setHint("ADB Port (default 5555)");
         portEt.setHintTextColor(Color.parseColor("#64748B"));
@@ -750,7 +750,7 @@ public class SettingsActivity extends Activity {
             try {
                 port = Integer.parseInt(portEt.getText().toString().trim());
             } catch (Exception ignored) {}
-            JarvisPrefs.setAdbPort(this, port);
+            PapyJarvisPrefs.setAdbPort(this, port);
             resTv.setText("Connecting to 127.0.0.1:" + port + "...");
             new Thread(() -> {
                 RootShell.ExecResult r = AdbBridge.exec(this, "id", 8000);
@@ -800,16 +800,16 @@ public class SettingsActivity extends Activity {
 
     private void refreshProviderUi() {
         String[] providers = {
-            JarvisPrefs.AI_FREE, JarvisPrefs.AI_GEMINI, JarvisPrefs.AI_OPENAI,
-            JarvisPrefs.AI_CLAUDE, JarvisPrefs.AI_GROK, JarvisPrefs.AI_DEEPSEEK,
-            JarvisPrefs.AI_QWEN, JarvisPrefs.AI_GROQ, JarvisPrefs.AI_OPENROUTER,
-            JarvisPrefs.AI_CUSTOM
+            PapyJarvisPrefs.AI_FREE, PapyJarvisPrefs.AI_GEMINI, PapyJarvisPrefs.AI_OPENAI,
+            PapyJarvisPrefs.AI_CLAUDE, PapyJarvisPrefs.AI_GROK, PapyJarvisPrefs.AI_DEEPSEEK,
+            PapyJarvisPrefs.AI_QWEN, PapyJarvisPrefs.AI_GROQ, PapyJarvisPrefs.AI_OPENROUTER,
+            PapyJarvisPrefs.AI_CUSTOM
         };
         providerRow.removeAllViews();
         for (String p : providers) {
             boolean active = p.equals(selectedProvider);
             Button chip = makeActionBtn(
-                JarvisPrefs.getProviderLabel(p),
+                PapyJarvisPrefs.getProviderLabel(p),
                 active ? "#00E5FF" : "#0D1528",
                 active ? "#00E5FF" : "#1E3A5F",
                 active ? "#060A17" : "#CBD5E1"
@@ -819,19 +819,19 @@ public class SettingsActivity extends Activity {
             lp.rightMargin = dp(6);
             chip.setOnClickListener(v -> {
                 if (p.equals(selectedProvider)) return;
-                JarvisPrefs.setProviderApiKey(this, selectedProvider, apiKeyEt.getText().toString());
-                JarvisPrefs.setProviderModel(this, selectedProvider, modelEt.getText().toString());
+                PapyJarvisPrefs.setProviderApiKey(this, selectedProvider, apiKeyEt.getText().toString());
+                PapyJarvisPrefs.setProviderModel(this, selectedProvider, modelEt.getText().toString());
                 selectedProvider = p;
-                apiKeyEt.setText(JarvisPrefs.getProviderApiKey(this, selectedProvider));
-                modelEt.setText(JarvisPrefs.getProviderModel(this, selectedProvider));
+                apiKeyEt.setText(PapyJarvisPrefs.getProviderApiKey(this, selectedProvider));
+                modelEt.setText(PapyJarvisPrefs.getProviderModel(this, selectedProvider));
                 refreshProviderUi();
             });
             providerRow.addView(chip, lp);
         }
 
-        boolean isFree = JarvisPrefs.AI_FREE.equals(selectedProvider);
-        boolean isCustom = JarvisPrefs.AI_CUSTOM.equals(selectedProvider);
-        apiKeyLabelTv.setText(isFree ? "API Key (Free Unlimited — No Key Needed)" : JarvisPrefs.getProviderLabel(selectedProvider) + " API Key");
+        boolean isFree = PapyJarvisPrefs.AI_FREE.equals(selectedProvider);
+        boolean isCustom = PapyJarvisPrefs.AI_CUSTOM.equals(selectedProvider);
+        apiKeyLabelTv.setText(isFree ? "API Key (Free Unlimited — No Key Needed)" : PapyJarvisPrefs.getProviderLabel(selectedProvider) + " API Key");
         apiKeyLabelTv.setVisibility(isFree ? View.GONE : View.VISIBLE);
         apiKeyEt.setVisibility(isFree ? View.GONE : View.VISIBLE);
         customUrlLabelTv.setVisibility(isCustom ? View.VISIBLE : View.GONE);
@@ -851,15 +851,15 @@ public class SettingsActivity extends Activity {
     }
 
     private String[] getPresetsForProvider(String p) {
-        if (JarvisPrefs.AI_GEMINI.equals(p)) return new String[] {"gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-pro"};
-        if (JarvisPrefs.AI_OPENAI.equals(p)) return new String[] {"gpt-4o-mini", "gpt-4o", "o3-mini"};
-        if (JarvisPrefs.AI_CLAUDE.equals(p)) return new String[] {"claude-3-7-sonnet-latest", "claude-3-5-haiku-latest"};
-        if (JarvisPrefs.AI_GROK.equals(p)) return new String[] {"grok-3-mini", "grok-3", "grok-2-vision-1212"};
-        if (JarvisPrefs.AI_DEEPSEEK.equals(p)) return new String[] {"deepseek-chat", "deepseek-reasoner"};
-        if (JarvisPrefs.AI_QWEN.equals(p)) return new String[] {"qwen-plus", "qwen-max", "qwen-turbo"};
-        if (JarvisPrefs.AI_GROQ.equals(p)) return new String[] {"llama-3.3-70b-versatile", "deepseek-r1-distill-llama-70b"};
-        if (JarvisPrefs.AI_OPENROUTER.equals(p)) return new String[] {"deepseek/deepseek-chat-v3-0324:free", "qwen/qwen3-235b-a22b:free", "meta-llama/llama-3.3-70b-instruct:free"};
-        if (JarvisPrefs.AI_CUSTOM.equals(p)) return new String[] {"llama3.2", "qwen2.5", "deepseek-r1"};
+        if (PapyJarvisPrefs.AI_GEMINI.equals(p)) return new String[] {"gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-pro"};
+        if (PapyJarvisPrefs.AI_OPENAI.equals(p)) return new String[] {"gpt-4o-mini", "gpt-4o", "o3-mini"};
+        if (PapyJarvisPrefs.AI_CLAUDE.equals(p)) return new String[] {"claude-3-7-sonnet-latest", "claude-3-5-haiku-latest"};
+        if (PapyJarvisPrefs.AI_GROK.equals(p)) return new String[] {"grok-3-mini", "grok-3", "grok-2-vision-1212"};
+        if (PapyJarvisPrefs.AI_DEEPSEEK.equals(p)) return new String[] {"deepseek-chat", "deepseek-reasoner"};
+        if (PapyJarvisPrefs.AI_QWEN.equals(p)) return new String[] {"qwen-plus", "qwen-max", "qwen-turbo"};
+        if (PapyJarvisPrefs.AI_GROQ.equals(p)) return new String[] {"llama-3.3-70b-versatile", "deepseek-r1-distill-llama-70b"};
+        if (PapyJarvisPrefs.AI_OPENROUTER.equals(p)) return new String[] {"deepseek/deepseek-chat-v3-0324:free", "qwen/qwen3-235b-a22b:free", "meta-llama/llama-3.3-70b-instruct:free"};
+        if (PapyJarvisPrefs.AI_CUSTOM.equals(p)) return new String[] {"llama3.2", "qwen2.5", "deepseek-r1"};
         return new String[] {"openai", "deepseek", "qwen", "llama"};
     }
 

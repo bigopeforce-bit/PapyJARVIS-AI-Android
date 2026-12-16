@@ -1,4 +1,4 @@
-package com.jarvis.ai;
+package com.papyjarvis.al;
 
 import android.content.Context;
 import android.util.DisplayMetrics;
@@ -17,7 +17,7 @@ public final class ScreenAgent {
     public static volatile boolean cancelRequested = false;
 
     private static final String AGENT_SYSTEM_PROMPT =
-        "You are AndroDive (inside J.A.R.V.I.S.), an ultra-fast autonomous Android operator.\n" +
+        "You are AndroDive (inside PapyJARVIS-Al-Android), an ultra-fast autonomous Android operator.\n" +
         "OPTIMIZE FOR SPEED (Root/ADB Hybrid):\n" +
         "- Whenever a step can be done via `shell` (Android Intent / Deep Link / `am start` / `svc` / `settings` / `content query`), PREFER `shell` over UI tapping.\n" +
         "- Otherwise use `tap`/`type`/`swipe` using exact [x,y] coordinates from UI nodes or the live screenshot.\n" +
@@ -45,8 +45,8 @@ public final class ScreenAgent {
     public static void runTask(Context ctx, String goal, AgentListener listener) {
         cancelRequested = false;
         new Thread(() -> {
-            String provider = JarvisPrefs.getAiProvider(ctx);
-            if (!JarvisPrefs.AI_FREE.equals(provider) && JarvisPrefs.getProviderApiKey(ctx, provider).isEmpty() && !JarvisPrefs.isAutoFallbackFree(ctx)) {
+            String provider = PapyJarvisPrefs.getAiProvider(ctx);
+            if (!PapyJarvisPrefs.AI_FREE.equals(provider) && PapyJarvisPrefs.getProviderApiKey(ctx, provider).isEmpty() && !PapyJarvisPrefs.isAutoFallbackFree(ctx)) {
                 listener.onFinished("AI API Key is not set, Sir. Enable Free AI or enter a key in Settings.");
                 return;
             }
@@ -67,7 +67,7 @@ public final class ScreenAgent {
                 String fg = ScreenVision.getForegroundApp();
                 List<String> elements = ScreenVision.dumpUiElements();
                 String screenshotB64 = null;
-                if (JarvisPrefs.isAndroDiveVisionEnabled(ctx) || elements.size() < 3) {
+                if (PapyJarvisPrefs.isAndroDiveVisionEnabled(ctx) || elements.size() < 3) {
                     AndroDiveEngine.CaptureFrame frame = AndroDiveEngine.captureFrame(ctx);
                     screenshotB64 = frame.base64Jpeg;
                     capMs = frame.captureMs;
@@ -194,7 +194,7 @@ public final class ScreenAgent {
                 }
                 case "shell": {
                     String cmd = o.optString("command", "");
-                    if (JarvisPrefs.isSafetyShieldEnabled(ctx) && RootShell.isDangerousCommand(cmd)) {
+                    if (PapyJarvisPrefs.isSafetyShieldEnabled(ctx) && RootShell.isDangerousCommand(cmd)) {
                         return "Blocked dangerous command";
                     }
                     AndroDiveEngine.fastExec(cmd, 8000);

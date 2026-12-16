@@ -1,4 +1,4 @@
-package com.jarvis.ai;
+package com.papyjarvis.al;
 
 import android.app.AlarmManager;
 import android.app.Notification;
@@ -29,8 +29,8 @@ public class ReminderReceiver extends BroadcastReceiver {
 
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) {
-            Notification n = new Notification.Builder(context, "jarvis_core_channel")
-                .setContentTitle("J.A.R.V.I.S. // REMINDER")
+            Notification n = new Notification.Builder(context, "papypapyjarvis_core_channel")
+                .setContentTitle("PapyJARVIS-Al-Android // REMINDER")
                 .setContentText(msg)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                 .setAutoCancel(true)
@@ -38,10 +38,10 @@ public class ReminderReceiver extends BroadcastReceiver {
             nm.notify((int) (System.currentTimeMillis() & 0x7fff), n);
         }
 
-        if (JarvisPrefs.isVoiceReplyEnabled(context)) {
-            Intent svc = new Intent(context, JarvisService.class);
-            svc.setAction(JarvisService.ACTION_SPEAK);
-            svc.putExtra(JarvisService.EXTRA_TEXT, "Reminder, Sir: " + msg);
+        if (PapyJarvisPrefs.isVoiceReplyEnabled(context)) {
+            Intent svc = new Intent(context, PapyJarvisService.class);
+            svc.setAction(PapyJarvisService.ACTION_SPEAK);
+            svc.putExtra(PapyJarvisService.EXTRA_TEXT, "Reminder, Sir: " + msg);
             context.startForegroundService(svc);
         }
     }

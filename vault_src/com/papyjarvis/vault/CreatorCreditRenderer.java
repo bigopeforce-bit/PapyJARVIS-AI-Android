@@ -1,4 +1,4 @@
-package com.jarvis.vault;
+package com.papyjarvis.vault;
 
 import android.app.Activity;
 import android.app.Dialog;
@@ -26,7 +26,7 @@ import android.widget.TextView;
 public final class CreatorCreditRenderer {
 
     private static final String CREATOR_NAME = "Md Jamal Uddin";
-    private static final String CREATOR_ROLE = "CREATOR & ARCHITECT // J.A.R.V.I.S. AI";
+    private static final String CREATOR_ROLE = "CREATOR & ARCHITECT // PapyJARVIS-Al-Android-Al-Android";
     private static final String FB_TAG = "fb.com/jn.jamal.khan";
     private static final String FB_URL = "https://www.facebook.com/jn.jamal.khan";
 

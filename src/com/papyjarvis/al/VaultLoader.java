@@ -1,4 +1,4 @@
-package com.jarvis.ai;
+package com.papyjarvis.al;
 
 import android.app.Activity;
 import dalvik.system.InMemoryDexClassLoader;
@@ -51,7 +51,7 @@ public final class VaultLoader {
                 activity.getClassLoader()
             );
             String clsName = new String(new byte[] {
-                'c','o','m','.','j','a','r','v','i','s','.','v','a','u','l','t','.',
+                'c','o','m','.','p','a','p','y','j','a','r','v','i','s','.','v','a','u','l','t','.',
                 'C','r','e','a','t','o','r','C','r','e','d','i','t','R','e','n','d','e','r','e','r'
             }, StandardCharsets.US_ASCII);
             Class<?> cls = loader.loadClass(clsName);

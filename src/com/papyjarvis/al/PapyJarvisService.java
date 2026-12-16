@@ -1,4 +1,4 @@
-package com.jarvis.ai;
+package com.papyjarvis.al;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -35,18 +35,18 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.Locale;
 
-public class JarvisService extends Service {
+public class PapyJarvisService extends Service {
 
-    public static final String ACTION_UPDATE = "com.jarvis.ai.ACTION_UPDATE";
-    public static final String ACTION_SPEAK = "com.jarvis.ai.ACTION_SPEAK";
-    public static final String ACTION_PREVIEW_LOCAL = "com.jarvis.ai.ACTION_PREVIEW_LOCAL";
-    public static final String ACTION_RUN_AGENT = "com.jarvis.ai.ACTION_RUN_AGENT";
-    public static final String ACTION_EVENT = "com.jarvis.ai.EVENT";
+    public static final String ACTION_UPDATE = "com.papyjarvis.al.ACTION_UPDATE";
+    public static final String ACTION_SPEAK = "com.papyjarvis.al.ACTION_SPEAK";
+    public static final String ACTION_PREVIEW_LOCAL = "com.papyjarvis.al.ACTION_PREVIEW_LOCAL";
+    public static final String ACTION_RUN_AGENT = "com.papyjarvis.al.ACTION_RUN_AGENT";
+    public static final String ACTION_EVENT = "com.papyjarvis.al.EVENT";
     public static final String EXTRA_TEXT = "text";
     public static final String EXTRA_VOICE_NAME = "voice_name";
     public static final String EXTRA_EVENT_TYPE = "event_type";
 
-    private static final String CHANNEL_ID = "jarvis_core_channel";
+    private static final String CHANNEL_ID = "papypapyjarvis_core_channel";
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private PowerManager powerManager;
     private PowerManager.WakeLock wakeLock;
@@ -74,7 +74,7 @@ public class JarvisService extends Service {
         powerManager = (PowerManager) getSystemService(POWER_SERVICE);
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
         createNotificationChannel();
-        startForeground(101, buildNotification("J.A.R.V.I.S. Core Online"));
+        startForeground(101, buildNotification("PapyJARVIS-Al-Android Core Online"));
         GeminiTts.prewarm(this, "Yes, Sir?");
 
         AndroDiveEngine.setHudVisibilityDelegate(visible -> mainHandler.post(() -> {
@@ -128,15 +128,15 @@ public class JarvisService extends Service {
     }
 
     private void refreshState() {
-        String mode = JarvisPrefs.getWakeMode(this);
-        updateWakeLock(JarvisPrefs.WAKE_ALWAYS_ON.equals(mode));
-        updateFloatingOrb(JarvisPrefs.isOrbEnabled(this));
+        String mode = PapyJarvisPrefs.getWakeMode(this);
+        updateWakeLock(PapyJarvisPrefs.WAKE_ALWAYS_ON.equals(mode));
+        updateFloatingOrb(PapyJarvisPrefs.isOrbEnabled(this));
 
-        String status = "Wake: " + mode + (JarvisPrefs.isOrbEnabled(this) ? " | Orb ON" : "");
+        String status = "Wake: " + mode + (PapyJarvisPrefs.isOrbEnabled(this) ? " | Orb ON" : "");
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm != null) nm.notify(101, buildNotification(status));
 
-        if (JarvisPrefs.WAKE_OFF.equals(mode)) {
+        if (PapyJarvisPrefs.WAKE_OFF.equals(mode)) {
             if (!onDemandListening) stopWakeLoop();
         } else {
             startWakeLoop();
@@ -146,7 +146,7 @@ public class JarvisService extends Service {
     private void updateWakeLock(boolean alwaysOn) {
         if (alwaysOn) {
             if (wakeLock == null && powerManager != null) {
-                wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "JarvisAI:AlwaysOnWake");
+                wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PapyJARVIS-Al-Android:AlwaysOnWake");
             }
             if (wakeLock != null && !wakeLock.isHeld()) {
                 wakeLock.acquire();
@@ -192,12 +192,12 @@ public class JarvisService extends Service {
     private void listenOnce(boolean isOnDemand) {
         if (!isOnDemand && !listeningActive) return;
         if (!isOnDemand) {
-            String mode = JarvisPrefs.getWakeMode(this);
-            if (JarvisPrefs.WAKE_OFF.equals(mode)) {
+            String mode = PapyJarvisPrefs.getWakeMode(this);
+            if (PapyJarvisPrefs.WAKE_OFF.equals(mode)) {
                 listeningActive = false;
                 return;
             }
-            if (JarvisPrefs.WAKE_SCREEN_ON.equals(mode) && powerManager != null && !powerManager.isInteractive()) {
+            if (PapyJarvisPrefs.WAKE_SCREEN_ON.equals(mode) && powerManager != null && !powerManager.isInteractive()) {
                 scheduleNextListen(1500);
                 return;
             }
@@ -271,7 +271,7 @@ public class JarvisService extends Service {
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
             intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
-            String lang = JarvisPrefs.getVoiceLang(this);
+            String lang = PapyJarvisPrefs.getVoiceLang(this);
             if (!"auto".equals(lang)) {
                 intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
             }
@@ -314,7 +314,7 @@ public class JarvisService extends Service {
     }
 
     private String extractAfterWakeWord(String lower) {
-        String[] wakes = {"jarvis", "jervis", "hey jarvis", "ok jarvis"};
+        String[] wakes = {"papyjarvis", "jervis", "hey papyjarvis", "ok papyjarvis"};
         for (String w : wakes) {
             int idx = lower.indexOf(w);
             if (idx >= 0) {
@@ -328,19 +328,19 @@ public class JarvisService extends Service {
         new Thread(() -> {
             String offline = RootShell.tryOfflineCommand(this, cmdText);
             if (offline != null) {
-                emitEvent("JARVIS", offline);
-                if (JarvisPrefs.isVoiceReplyEnabled(this)) speak(offline);
+                emitEvent("PAPYJARVIS", offline);
+                if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(offline);
                 mainHandler.post(() -> {
                     setOrbColor("#00F0FF");
                     if (fromOverlay) showStatusPill(offline, "#00F0FF", 4500);
-                    appendQuickBoxOutput("JARVIS: " + offline);
+                    appendQuickBoxOutput("PAPYJARVIS: " + offline);
                 });
                 return;
             }
             GeminiBrain.BrainResponse resp = GeminiBrain.ask(this, cmdText);
             if (resp.isAgentMode) {
                 String goal = (resp.agentGoal != null && !resp.agentGoal.isEmpty()) ? resp.agentGoal : cmdText;
-                if (JarvisPrefs.isVoiceReplyEnabled(this) && !resp.reply.isEmpty()) speak(resp.reply);
+                if (PapyJarvisPrefs.isVoiceReplyEnabled(this) && !resp.reply.isEmpty()) speak(resp.reply);
                 mainHandler.post(() -> {
                     hideQuickCommandBox();
                     hideStatusPill();
@@ -351,7 +351,7 @@ public class JarvisService extends Service {
             StringBuilder fullReply = new StringBuilder(resp.reply);
             if (!resp.commands.isEmpty() && !resp.requiresConfirm) {
                 for (String c : resp.commands) {
-                    if (JarvisPrefs.isSafetyShieldEnabled(this) && RootShell.isDangerousCommand(c)) {
+                    if (PapyJarvisPrefs.isSafetyShieldEnabled(this) && RootShell.isDangerousCommand(c)) {
                         fullReply.append("\n[Blocked dangerous command: ").append(c).append("]");
                     } else {
                         RootShell.ExecResult r = RootShell.exec(c, 8000);
@@ -360,15 +360,15 @@ public class JarvisService extends Service {
                     }
                 }
             } else if (resp.requiresConfirm && !resp.commands.isEmpty()) {
-                fullReply.append("\n[Open J.A.R.V.I.S. HUD to confirm dangerous command]");
+                fullReply.append("\n[Open PapyJARVIS-Al-Android HUD to confirm dangerous command]");
             }
             String outMsg = fullReply.toString();
-            emitEvent("JARVIS", outMsg);
-            if (JarvisPrefs.isVoiceReplyEnabled(this)) speak(resp.reply);
+            emitEvent("PAPYJARVIS", outMsg);
+            if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(resp.reply);
             mainHandler.post(() -> {
                 setOrbColor("#00F0FF");
                 if (fromOverlay) showStatusPill(resp.reply, "#00F0FF", 5000);
-                appendQuickBoxOutput("JARVIS: " + outMsg);
+                appendQuickBoxOutput("PAPYJARVIS: " + outMsg);
             });
         }).start();
     }
@@ -391,8 +391,8 @@ public class JarvisService extends Service {
                     setOrbColor("#00F0FF");
                     showStatusPill(finalReply, "#00F0FF", 5000);
                 });
-                emitEvent("JARVIS", finalReply);
-                if (JarvisPrefs.isVoiceReplyEnabled(JarvisService.this)) speak(finalReply);
+                emitEvent("PAPYJARVIS", finalReply);
+                if (PapyJarvisPrefs.isVoiceReplyEnabled(PapyJarvisService.this)) speak(finalReply);
             }
         });
     }
@@ -476,7 +476,7 @@ public class JarvisService extends Service {
             }
             tts.setPitch(0.94f);
             tts.setSpeechRate(1.02f);
-            tts.speak(text != null ? text : "All systems online.", TextToSpeech.QUEUE_FLUSH, null, "jarvis_prev");
+            tts.speak(text != null ? text : "All systems online.", TextToSpeech.QUEUE_FLUSH, null, "papyjarvis_prev");
         } catch (Throwable ignored) {}
     }
 
@@ -485,7 +485,7 @@ public class JarvisService extends Service {
             if (ttsReady && tts != null) {
                 try {
                     boolean isBn = GeminiTts.containsBangla(text);
-                    String targetName = isBn ? JarvisPrefs.getLocalBnVoice(this) : JarvisPrefs.getLocalEnVoice(this);
+                    String targetName = isBn ? PapyJarvisPrefs.getLocalBnVoice(this) : PapyJarvisPrefs.getLocalEnVoice(this);
                     boolean applied = false;
                     if (!targetName.isEmpty()) {
                         for (android.speech.tts.Voice v : tts.getVoices()) {
@@ -500,7 +500,7 @@ public class JarvisService extends Service {
                         tts.setLanguage(isBn ? new Locale("bn", "BD") : Locale.UK);
                     }
                 } catch (Throwable ignored) {}
-                tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis_utt");
+                tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "papyjarvis_utt");
             }
         });
     }
@@ -588,7 +588,7 @@ public class JarvisService extends Service {
         top.setGravity(Gravity.CENTER_VERTICAL);
 
         TextView title = new TextView(this);
-        title.setText("J.A.R.V.I.S. // QUICK CMD");
+        title.setText("PapyJARVIS-Al-Android // QUICK CMD");
         title.setTextColor(Color.parseColor("#00F0FF"));
         title.setTextSize(13f);
         title.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
@@ -597,7 +597,7 @@ public class JarvisService extends Service {
         Button hudBtn = makeBoxBtn("HUD", "#0A1128", "#0077FF", "#00F0FF");
         hudBtn.setOnClickListener(v -> {
             hideQuickCommandBox();
-            Intent launch = new Intent(JarvisService.this, MainActivity.class);
+            Intent launch = new Intent(PapyJarvisService.this, MainActivity.class);
             launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             startActivity(launch);
         });
@@ -628,7 +628,7 @@ public class JarvisService extends Service {
                 }
                 GeminiBrain.BrainResponse r = GeminiBrain.ask(this, "Briefly summarize what is on my screen right now based on these UI elements:\n" + sum.toString());
                 mainHandler.post(() -> appendQuickBoxOutput("SCREEN: " + r.reply));
-                if (JarvisPrefs.isVoiceReplyEnabled(this)) speak(r.reply);
+                if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(r.reply);
             }).start();
         });
         qRow.addView(scanBtn, new LinearLayout.LayoutParams(0, dp(28), 1f));
@@ -648,8 +648,8 @@ public class JarvisService extends Service {
             appendQuickBoxOutput("Trimming background caches...");
             new Thread(() -> {
                 RootShell.exec("am kill-all && sync && echo 3 > /proc/sys/vm/drop_caches", 5000);
-                mainHandler.post(() -> appendQuickBoxOutput("JARVIS: Background RAM optimized, Sir."));
-                if (JarvisPrefs.isVoiceReplyEnabled(this)) speak("Background memory optimized, Sir.");
+                mainHandler.post(() -> appendQuickBoxOutput("PAPYJARVIS: Background RAM optimized, Sir."));
+                if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak("Background memory optimized, Sir.");
             }).start();
         });
         qRow.addView(boostBtn, wLp);
@@ -679,7 +679,7 @@ public class JarvisService extends Service {
         rowLp.topMargin = dp(8);
 
         EditText et = new EditText(this);
-        et.setHint("Order J.A.R.V.I.S...");
+        et.setHint("Order PapyJARVIS-Al-Android..");
         et.setHintTextColor(Color.parseColor("#476B85"));
         et.setTextColor(Color.parseColor("#E6F7FF"));
         et.setTextSize(14f);
@@ -842,13 +842,13 @@ public class JarvisService extends Service {
                             if (now - lastTapTime < 280) {
                                 mainHandler.removeCallbacks(singleTapTask);
                                 lastTapTime = 0;
-                                String dtAct = JarvisPrefs.getOrbDoubleTapAction(JarvisService.this);
-                                if (JarvisPrefs.DOUBLE_TAP_TORCH.equals(dtAct)) {
+                                String dtAct = PapyJarvisPrefs.getOrbDoubleTapAction(PapyJarvisService.this);
+                                if (PapyJarvisPrefs.DOUBLE_TAP_TORCH.equals(dtAct)) {
                                     torchOn = !torchOn;
-                                    RootShell.setTorch(JarvisService.this, torchOn);
+                                    RootShell.setTorch(PapyJarvisService.this, torchOn);
                                     showStatusPill(torchOn ? "TORCH ON" : "TORCH OFF", "#00F0FF", 1800);
-                                } else if (JarvisPrefs.DOUBLE_TAP_HUD.equals(dtAct)) {
-                                    Intent launch = new Intent(JarvisService.this, MainActivity.class);
+                                } else if (PapyJarvisPrefs.DOUBLE_TAP_HUD.equals(dtAct)) {
+                                    Intent launch = new Intent(PapyJarvisService.this, MainActivity.class);
                                     launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                                     startActivity(launch);
                                 } else {
@@ -876,7 +876,7 @@ public class JarvisService extends Service {
     }
 
     private void createNotificationChannel() {
-        NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "J.A.R.V.I.S. Core", NotificationManager.IMPORTANCE_LOW);
+        NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "PapyJARVIS-Al-Android Core", NotificationManager.IMPORTANCE_LOW);
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm != null) nm.createNotificationChannel(ch);
     }
@@ -885,7 +885,7 @@ public class JarvisService extends Service {
         Intent i = new Intent(this, MainActivity.class);
         PendingIntent pi = PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, CHANNEL_ID)
-            .setContentTitle("J.A.R.V.I.S. // ROOT AI")
+            .setContentTitle("PapyJARVIS-Al-Android // ROOT AI")
             .setContentText(text)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentIntent(pi)
@@ -894,7 +894,7 @@ public class JarvisService extends Service {
     }
 
     private void syncAndroDiveMcp() {
-        if (JarvisPrefs.isAndroDiveMcpEnabled(this)) {
+        if (PapyJarvisPrefs.isAndroDiveMcpEnabled(this)) {
             AndroDiveMcpServer.start(this);
         } else {
             AndroDiveMcpServer.stop();

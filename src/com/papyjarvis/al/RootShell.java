@@ -1,4 +1,4 @@
-package com.jarvis.ai;
+package com.papyjarvis.al;
 
 import android.content.Context;
 import android.content.Intent;
@@ -79,11 +79,11 @@ public final class RootShell {
     }
 
     public static String getActivePrivilegeMode() {
-        String pref = appCtx != null ? JarvisPrefs.getExecMode(appCtx) : JarvisPrefs.EXEC_MODE_AUTO;
-        if (JarvisPrefs.EXEC_MODE_ROOT.equals(pref)) {
+        String pref = appCtx != null ? PapyJarvisPrefs.getExecMode(appCtx) : PapyJarvisPrefs.EXEC_MODE_AUTO;
+        if (PapyJarvisPrefs.EXEC_MODE_ROOT.equals(pref)) {
             return checkRootAvailable() ? PRIV_ROOT : PRIV_NONE;
         }
-        if (JarvisPrefs.EXEC_MODE_ADB.equals(pref)) {
+        if (PapyJarvisPrefs.EXEC_MODE_ADB.equals(pref)) {
             return (appCtx != null && AdbBridge.isAdbReady(appCtx)) ? PRIV_ADB : PRIV_NONE;
         }
         if (checkRootAvailable()) return PRIV_ROOT;
@@ -92,11 +92,11 @@ public final class RootShell {
     }
 
     public static ExecResult exec(String command, long timeoutMs) {
-        String pref = appCtx != null ? JarvisPrefs.getExecMode(appCtx) : JarvisPrefs.EXEC_MODE_AUTO;
-        if (JarvisPrefs.EXEC_MODE_ADB.equals(pref)) {
+        String pref = appCtx != null ? PapyJarvisPrefs.getExecMode(appCtx) : PapyJarvisPrefs.EXEC_MODE_AUTO;
+        if (PapyJarvisPrefs.EXEC_MODE_ADB.equals(pref)) {
             return execAdbSanitized(command, timeoutMs);
         }
-        if (JarvisPrefs.EXEC_MODE_ROOT.equals(pref)) {
+        if (PapyJarvisPrefs.EXEC_MODE_ROOT.equals(pref)) {
             return execSu(command, timeoutMs);
         }
         // AUTO: prefer su if available, else fall back to In-App ADB Bridge
@@ -105,7 +105,7 @@ public final class RootShell {
         if (suOk) {
             return execSu(command, timeoutMs);
         }
-        if (appCtx != null && AdbBridge.isPortOpen(JarvisPrefs.getAdbPort(appCtx), 350)) {
+        if (appCtx != null && AdbBridge.isPortOpen(PapyJarvisPrefs.getAdbPort(appCtx), 350)) {
             return execAdbSanitized(command, timeoutMs);
         }
         return execSu(command, timeoutMs);
@@ -209,7 +209,7 @@ public final class RootShell {
     }
 
     public static String unlockPhone(Context ctx) {
-        String pin = JarvisPrefs.getUnlockPin(ctx);
+        String pin = PapyJarvisPrefs.getUnlockPin(ctx);
         if (pin.isEmpty()) {
             return "Unlock PIN is not configured in Settings, Sir.";
         }
@@ -226,7 +226,7 @@ public final class RootShell {
         if (rawText == null) return null;
         String lower = rawText.toLowerCase(Locale.ROOT).trim();
 
-        String passphrase = JarvisPrefs.getUnlockPassphrase(ctx);
+        String passphrase = PapyJarvisPrefs.getUnlockPassphrase(ctx);
         if ((!passphrase.isEmpty() && lower.contains(passphrase)) || lower.contains("unlock my phone") || lower.contains("phone unlock")) {
             return unlockPhone(ctx);
         }

@@ -1,4 +1,4 @@
-package com.jarvis.ai;
+package com.papyjarvis.al;
 
 import android.content.Context;
 import java.io.BufferedReader;
@@ -40,13 +40,13 @@ public final class WebTools {
     }
 
     public static String googleGroundedSearch(Context ctx, String query) {
-        String apiKey = JarvisPrefs.getApiKey(ctx);
+        String apiKey = PapyJarvisPrefs.getApiKey(ctx);
         if (!apiKey.isEmpty() && query != null && !query.trim().isEmpty()) {
             try {
-                String callName = JarvisPrefs.getCallName(ctx);
+                String callName = PapyJarvisPrefs.getCallName(ctx);
                 JSONObject payload = new JSONObject()
                     .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(
-                        new JSONObject().put("text", "You are J.A.R.V.I.S. Address the user as '" + callName + "'. Use Google Search grounding to give a concise, accurate, up-to-date real-time answer in the user's language (no markdown symbols).")
+                        new JSONObject().put("text", "You are PapyJARVIS-Al-Android Address the user as '" + callName + "'. Use Google Search grounding to give a concise, accurate, up-to-date real-time answer in the user's language (no markdown symbols).")
                     )))
                     .put("contents", new JSONArray().put(new JSONObject().put("role", "user").put("parts",
                         new JSONArray().put(new JSONObject().put("text", query.trim())))))
@@ -54,7 +54,7 @@ public final class WebTools {
                     .put("generationConfig", new JSONObject().put("temperature", 0.3));
 
                 Set<String> ladder = new LinkedHashSet<>();
-                ladder.add(JarvisPrefs.getModel(ctx));
+                ladder.add(PapyJarvisPrefs.getModel(ctx));
                 ladder.add("gemini-3.5-flash");
                 ladder.add("gemini-2.5-flash-lite");
 
@@ -133,7 +133,7 @@ public final class WebTools {
     private static String httpGet(String urlStr) throws Exception {
         HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
         conn.setRequestMethod("GET");
-        conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 15) JarvisAI/5.0");
+        conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 15) PapyJARVIS-Al-Android/5.0");
         conn.setConnectTimeout(8000);
         conn.setReadTimeout(10000);
         if (conn.getResponseCode() < 200 || conn.getResponseCode() >= 300) return null;

@@ -1,10 +1,10 @@
-package com.jarvis.ai;
+package com.papyjarvis.al;
 
 import android.content.Context;
 import android.content.SharedPreferences;
 
-public final class JarvisPrefs {
-    private static final String PREF_NAME = "jarvis_config";
+public final class PapyJarvisPrefs {
+    private static final String PREF_NAME = "papypapyjarvis_config";
 
     public static final String WAKE_OFF = "OFF";
     public static final String WAKE_SCREEN_ON = "SCREEN_ON";

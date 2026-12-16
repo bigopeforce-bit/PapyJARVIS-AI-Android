@@ -1,4 +1,4 @@
-package com.jarvis.ai;
+package com.papyjarvis.al;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -73,7 +73,7 @@ public final class ScreenVision {
     public static List<String> dumpUiElements() {
         List<String> items = new ArrayList<>();
         RootShell.ExecResult res = RootShell.exec(
-            "uiautomator dump /data/local/tmp/jarvis_ui.xml >/dev/null 2>&1 && cat /data/local/tmp/jarvis_ui.xml && rm -f /data/local/tmp/jarvis_ui.xml",
+            "uiautomator dump /data/local/tmp/papyjarvis_ui.xml >/dev/null 2>&1 && cat /data/local/tmp/papyjarvis_ui.xml && rm -f /data/local/tmp/papyjarvis_ui.xml",
             7000
         );
         String xml = res.stdout;
@@ -136,7 +136,7 @@ public final class ScreenVision {
     }
 
     public static String captureScreenshotBase64(Context ctx) {
-        File out = new File(ctx.getCacheDir(), "jarvis_scr.png");
+        File out = new File(ctx.getCacheDir(), "papyjarvis_scr.png");
         RootShell.exec("screencap -p '" + out.getAbsolutePath() + "' && chmod 644 '" + out.getAbsolutePath() + "'", 5000);
         if (!out.exists() || out.length() == 0) return null;
         try {
@@ -166,7 +166,7 @@ public final class ScreenVision {
             try {
                 ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
                 if (cm != null) {
-                    cm.setPrimaryClip(ClipData.newPlainText("jarvis", text));
+                    cm.setPrimaryClip(ClipData.newPlainText("papyjarvis", text));
                 }
             } catch (Throwable ignored) {}
             latch.countDown();

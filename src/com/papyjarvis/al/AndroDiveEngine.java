@@ -1,4 +1,4 @@
-package com.jarvis.ai;
+package com.papyjarvis.al;
 
 import android.Manifest;
 import android.content.Context;
@@ -131,7 +131,7 @@ public final class AndroDiveEngine {
      * Blocks the agent/MCP thread until the human clicks CONFIRM or CANCEL on the overlay gate.
      */
     public static boolean requestHumanConfirm(Context ctx, String title, String detail) {
-        if (!JarvisPrefs.isAndroDiveConfirmGate(ctx)) return true;
+        if (!PapyJarvisPrefs.isAndroDiveConfirmGate(ctx)) return true;
         ConfirmDelegate d = confirmDelegate;
         if (d == null) return false;
         AtomicBoolean approved = new AtomicBoolean(false);
@@ -153,7 +153,7 @@ public final class AndroDiveEngine {
     }
 
     public static CaptureFrame captureFrame(Context ctx) {
-        boolean exclude = JarvisPrefs.isAndroDiveHudExclude(ctx);
+        boolean exclude = PapyJarvisPrefs.isAndroDiveHudExclude(ctx);
         if (exclude) {
             setHudVisible(false);
             try { Thread.sleep(25); } catch (InterruptedException ignored) {}
@@ -173,9 +173,9 @@ public final class AndroDiveEngine {
             String priv = RootShell.getActivePrivilegeMode();
             boolean mic = ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
             boolean overlay = Settings.canDrawOverlays(ctx);
-            String provider = JarvisPrefs.getAiProvider(ctx);
-            String model = JarvisPrefs.getProviderModel(ctx, provider);
-            boolean hasKey = JarvisPrefs.AI_FREE.equals(provider) || !JarvisPrefs.getProviderApiKey(ctx, provider).isEmpty();
+            String provider = PapyJarvisPrefs.getAiProvider(ctx);
+            String model = PapyJarvisPrefs.getProviderModel(ctx, provider);
+            boolean hasKey = PapyJarvisPrefs.AI_FREE.equals(provider) || !PapyJarvisPrefs.getProviderApiKey(ctx, provider).isEmpty();
 
             long tCap0 = System.currentTimeMillis();
             String cap = ScreenVision.captureScreenshotBase64(ctx);
@@ -185,7 +185,7 @@ public final class AndroDiveEngine {
             fastExec("echo ok", 2000);
             long shellMs = System.currentTimeMillis() - tTap0;
 
-            root.put("engine", "AndroDive v1.0 (JARVIS)");
+            root.put("engine", "AndroDive v1.0 (PAPYJARVIS)");
             root.put("privilege_mode", priv);
             root.put("shizuku_installed", AdbBridge.isShizukuInstalled(ctx));
             root.put("overlay_permission", overlay);
@@ -193,9 +193,9 @@ public final class AndroDiveEngine {
             root.put("ai_provider", provider);
             root.put("ai_model", model);
             root.put("ai_ready", hasKey);
-            root.put("vision_enabled", JarvisPrefs.isAndroDiveVisionEnabled(ctx));
-            root.put("confirm_gate", JarvisPrefs.isAndroDiveConfirmGate(ctx));
-            root.put("mcp_enabled", JarvisPrefs.isAndroDiveMcpEnabled(ctx));
+            root.put("vision_enabled", PapyJarvisPrefs.isAndroDiveVisionEnabled(ctx));
+            root.put("confirm_gate", PapyJarvisPrefs.isAndroDiveConfirmGate(ctx));
+            root.put("mcp_enabled", PapyJarvisPrefs.isAndroDiveMcpEnabled(ctx));
             root.put("capture_ok", cap != null && !cap.isEmpty());
             root.put("capture_latency_ms", capMs);
             root.put("shell_latency_ms", shellMs);
@@ -236,13 +236,13 @@ public final class AndroDiveEngine {
         String userText,
         String screenshotB64
     ) {
-        String provider = JarvisPrefs.getAiProvider(ctx);
-        String apiKey = JarvisPrefs.getProviderApiKey(ctx, provider);
-        String model = JarvisPrefs.getProviderModel(ctx, provider);
-        if (!JarvisPrefs.AI_FREE.equals(provider) && apiKey.isEmpty()) {
-            if (JarvisPrefs.isAutoFallbackFree(ctx)) {
-                provider = JarvisPrefs.AI_FREE;
-                model = JarvisPrefs.getProviderModel(ctx, JarvisPrefs.AI_FREE);
+        String provider = PapyJarvisPrefs.getAiProvider(ctx);
+        String apiKey = PapyJarvisPrefs.getProviderApiKey(ctx, provider);
+        String model = PapyJarvisPrefs.getProviderModel(ctx, provider);
+        if (!PapyJarvisPrefs.AI_FREE.equals(provider) && apiKey.isEmpty()) {
+            if (PapyJarvisPrefs.isAutoFallbackFree(ctx)) {
+                provider = PapyJarvisPrefs.AI_FREE;
+                model = PapyJarvisPrefs.getProviderModel(ctx, PapyJarvisPrefs.AI_FREE);
             } else {
                 return null;
             }
@@ -250,9 +250,9 @@ public final class AndroDiveEngine {
 
         try {
             String raw = null;
-            if (JarvisPrefs.AI_GEMINI.equals(provider)) {
+            if (PapyJarvisPrefs.AI_GEMINI.equals(provider)) {
                 raw = callGeminiVision(apiKey, model, systemPrompt, userText, screenshotB64);
-            } else if (JarvisPrefs.AI_CLAUDE.equals(provider)) {
+            } else if (PapyJarvisPrefs.AI_CLAUDE.equals(provider)) {
                 raw = callClaudeVision(apiKey, model, systemPrompt, userText, screenshotB64);
             } else {
                 raw = callOpenAiVision(ctx, provider, apiKey, model, systemPrompt, userText, screenshotB64);
@@ -335,8 +335,8 @@ public final class AndroDiveEngine {
     }
 
     private static String callOpenAiVision(Context ctx, String provider, String apiKey, String model, String sys, String text, String b64) throws Exception {
-        boolean supportsImg = JarvisPrefs.AI_OPENAI.equals(provider) || JarvisPrefs.AI_GROK.equals(provider)
-            || JarvisPrefs.AI_OPENROUTER.equals(provider) || JarvisPrefs.AI_CUSTOM.equals(provider);
+        boolean supportsImg = PapyJarvisPrefs.AI_OPENAI.equals(provider) || PapyJarvisPrefs.AI_GROK.equals(provider)
+            || PapyJarvisPrefs.AI_OPENROUTER.equals(provider) || PapyJarvisPrefs.AI_CUSTOM.equals(provider);
 
         JSONObject userMsg = new JSONObject().put("role", "user");
         if (supportsImg && b64 != null && !b64.isEmpty()) {
@@ -356,13 +356,13 @@ public final class AndroDiveEngine {
                 .put(userMsg));
 
         String ep = "https://text.pollinations.ai/openai";
-        if (JarvisPrefs.AI_OPENAI.equals(provider)) ep = "https://api.openai.com/v1/chat/completions";
-        else if (JarvisPrefs.AI_GROK.equals(provider)) ep = "https://api.x.ai/v1/chat/completions";
-        else if (JarvisPrefs.AI_DEEPSEEK.equals(provider)) ep = "https://api.deepseek.com/v1/chat/completions";
-        else if (JarvisPrefs.AI_QWEN.equals(provider)) ep = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions";
-        else if (JarvisPrefs.AI_GROQ.equals(provider)) ep = "https://api.groq.com/openai/v1/chat/completions";
-        else if (JarvisPrefs.AI_OPENROUTER.equals(provider)) ep = "https://openrouter.ai/api/v1/chat/completions";
-        else if (JarvisPrefs.AI_CUSTOM.equals(provider)) ep = JarvisPrefs.getCustomBaseUrl(ctx);
+        if (PapyJarvisPrefs.AI_OPENAI.equals(provider)) ep = "https://api.openai.com/v1/chat/completions";
+        else if (PapyJarvisPrefs.AI_GROK.equals(provider)) ep = "https://api.x.ai/v1/chat/completions";
+        else if (PapyJarvisPrefs.AI_DEEPSEEK.equals(provider)) ep = "https://api.deepseek.com/v1/chat/completions";
+        else if (PapyJarvisPrefs.AI_QWEN.equals(provider)) ep = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions";
+        else if (PapyJarvisPrefs.AI_GROQ.equals(provider)) ep = "https://api.groq.com/openai/v1/chat/completions";
+        else if (PapyJarvisPrefs.AI_OPENROUTER.equals(provider)) ep = "https://openrouter.ai/api/v1/chat/completions";
+        else if (PapyJarvisPrefs.AI_CUSTOM.equals(provider)) ep = PapyJarvisPrefs.getCustomBaseUrl(ctx);
 
         HttpURLConnection conn = (HttpURLConnection) new URL(ep).openConnection();
         conn.setRequestMethod("POST");

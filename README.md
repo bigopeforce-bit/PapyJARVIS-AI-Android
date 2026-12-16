@@ -1,4 +1,4 @@
-# J.A.R.V.I.S. AI for Android
+# PapyJARVIS-Al-Android
 
 An Iron Man-inspired AI assistant built natively in pure Java for Android (API 26–35). Designed to work on both **rooted** (`su`) and **non-rooted** devices (via an in-app Wireless ADB shell bridge), featuring the **AndroDive** autonomous screen-control engine, multi-provider LLM routing, bilingual English + Bengali voice synthesis, and a lightweight 149 KB APK footprint.
 
@@ -44,7 +44,7 @@ Includes **Auto-Fallback to Free Unlimited AI** if a keyed provider hits rate li
 - **System Control:** App launching, contacts lookup, notification reading, flashlight toggle, memory boost (`am kill-all` / cache drop), and a **Root Safety Shield** that prompts before running destructive commands.
 
 ### 3. AndroDive Engine (Skydive-Style Autonomous Android Control)
-Desktop Skydive / DeskDive-style autonomous screen control is now built natively into J.A.R.V.I.S. as **AndroDive** (`AndroDiveEngine.java`, `AndroDiveMcpServer.java`, `ScreenAgent.java`):
+Desktop Skydive / DeskDive-style autonomous screen control is now built natively into PapyJARVIS-Al-Android as **AndroDive** (`AndroDiveEngine.java`, `AndroDiveMcpServer.java`, `ScreenAgent.java`):
 - **Persistent Fast Shell Pipe:** Reuses an active `su` session (or routes via `AdbBridge` on non-root) for low-latency `tap`, `long_press`, `swipe`, `type`, and `keyevent` dispatch.
 - **Hybrid Vision + UI Tree Capture:** Combines `uiautomator` node trees with compressed live JPEG frames sent to Vision-capable models (Gemini, GPT-4o, Claude, Grok, OpenRouter, Custom).
 - **Live HUD & Capture Exclusion:** Displays live step progress and latency (`ms`), hides the overlay during capture so the AI never confuses its own HUD with the target app, and supports instant emergency **STOP**.
@@ -61,7 +61,7 @@ Desktop Skydive / DeskDive-style autonomous screen control is now built natively
 
 ### 5. Live Telemetry, Memory & Encrypted Vault
 - Real-time CPU frequency, RAM usage, and battery temperature cards alongside an interactive 6-node **Arc Reactor** visualizer (`ArcReactorView.java`).
-- Persistent long-term memory (`JarvisMemory.java`), web search & live weather (`WebTools.java`), and scheduled reminders (`ReminderReceiver.java`).
+- Persistent long-term memory (`PapyJarvisMemory.java`), web search & live weather (`WebTools.java`), and scheduled reminders (`ReminderReceiver.java`).
 - Secondary AES-256-GCM encrypted DEX vault (`VaultLoader.java` + `InMemoryDexClassLoader`).
 
 ---
@@ -69,15 +69,15 @@ Desktop Skydive / DeskDive-style autonomous screen control is now built natively
 ## Project Structure
 
 ```text
-JarvisAI/
+PapyJARVIS-Al-Android/
 ├── AndroidManifest.xml
 ├── build.sh                        # Zero-Gradle build script (aapt2 + javac + d8 + apksigner)
 ├── res/                            # App icons & XML resources
 ├── docs/screenshots/               # UI showcase images
-├── src/com/jarvis/ai/
+├── src/com/papyjarvis/al/
 │   ├── MainActivity.java           # Cyberpunk HUD, telemetry, chat & Arc Reactor
 │   ├── SettingsActivity.java       # Multi-provider, ADB wizard, voice & security settings
-│   ├── JarvisService.java          # Foreground service, Floating Orb, wake word & TTS
+│   ├── PapyJarvisService.java          # Foreground service, Floating Orb, wake word & TTS
 │   ├── GeminiBrain.java            # Multi-provider LLM router & tool parser
 │   ├── GeminiTts.java              # Unlimited Free, Cloud & Local TTS pipeline
 │   ├── AdbBridge.java              # Pure-Java ADB TCP client (127.0.0.1:<port>)
@@ -87,8 +87,8 @@ JarvisAI/
 │   ├── ScreenAgent.java            # Autonomous multi-step UI automation loop
 │   ├── ScreenVision.java           # Screen capture & vision helper
 │   ├── WebTools.java               # Weather & web search tools
-│   ├── JarvisMemory.java           # Persistent long-term memory store
-│   ├── JarvisPrefs.java            # SharedPreferences wrapper
+│   ├── PapyJarvisMemory.java           # Persistent long-term memory store
+│   ├── PapyJarvisPrefs.java            # SharedPreferences wrapper
 │   ├── ReminderReceiver.java       # AlarmManager reminder receiver
 │   ├── ArcReactorView.java         # Custom Canvas Arc Reactor visualizer
 │   └── VaultLoader.java            # In-memory AES-GCM DEX loader
@@ -111,7 +111,7 @@ This project intentionally avoids Gradle overhead and builds directly in ~5 seco
    ```bash
    bash build.sh
    ```
-3. Output APK will be generated at `build/JarvisAI.apk`.
+3. Output APK will be generated at `build/PapyJARVIS-Al-Android.apk`.
 
 ---
 
