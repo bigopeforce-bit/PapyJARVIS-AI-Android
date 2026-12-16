@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.PapyJarvis" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/papypapyjarvis_bg</item>
-        <item name="android:statusBarColor">@color/papypapyjarvis_bg</item>
-        <item name="android:navigationBarColor">@color/papypapyjarvis_bg</item>
-        <item name="android:colorPrimary">@color/papypapyjarvis_cyan</item>
-        <item name="android:colorAccent">@color/papypapyjarvis_cyan</item>
-        <item name="android:textColorPrimary">@color/papypapyjarvis_text</item>
-        <item name="android:textColorSecondary">@color/papypapyjarvis_subtext</item>
+        <item name="android:windowBackground">@color/papyjarvis_bg</item>
+        <item name="android:statusBarColor">@color/papyjarvis_bg</item>
+        <item name="android:navigationBarColor">@color/papyjarvis_bg</item>
+        <item name="android:colorPrimary">@color/papyjarvis_cyan</item>
+        <item name="android:colorAccent">@color/papyjarvis_cyan</item>
+        <item name="android:textColorPrimary">@color/papyjarvis_text</item>
+        <item name="android:textColorSecondary">@color/papyjarvis_subtext</item>
     </style>
 
-    <color name="papypapyjarvis_bg">#FF050814</color>
-    <color name="papypapyjarvis_panel">#FF0A1128</color>
-    <color name="papypapyjarvis_cyan">#FF00F0FF</color>
-    <color name="papypapyjarvis_blue">#FF0077FF</color>
-    <color name="papypapyjarvis_red">#FFFF2A5F</color>
-    <color name="papypapyjarvis_text">#FFE6F7FF</color>
-    <color name="papypapyjarvis_subtext">#FF6CA6C1</color>
+    <color name="papyjarvis_bg">#FF050814</color>
+    <color name="papyjarvis_panel">#FF0A1128</color>
+    <color name="papyjarvis_cyan">#FF00F0FF</color>
+    <color name="papyjarvis_blue">#FF0077FF</color>
+    <color name="papyjarvis_red">#FFFF2A5F</color>
+    <color name="papyjarvis_text">#FFE6F7FF</color>
+    <color name="papyjarvis_subtext">#FF6CA6C1</color>
 </resources>

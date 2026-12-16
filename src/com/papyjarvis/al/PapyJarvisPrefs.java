@@ -4,7 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 public final class PapyJarvisPrefs {
-    private static final String PREF_NAME = "papypapyjarvis_config";
+    private static final String PREF_NAME = "papyjarvis_config";
 
     public static final String WAKE_OFF = "OFF";
     public static final String WAKE_SCREEN_ON = "SCREEN_ON";
@@ -188,6 +188,31 @@ public final class PapyJarvisPrefs {
     public static void setAdbPort(Context ctx, int port) {
         if (port <= 0 || port > 65535) port = 5555;
         prefs(ctx).edit().putInt("adb_port", port).apply();
+    }
+
+    public static int getAdbPairPort(Context ctx) {
+        return prefs(ctx).getInt("adb_pair_port", 0);
+    }
+
+    public static void setAdbPairPort(Context ctx, int port) {
+        if (port < 0 || port > 65535) port = 0;
+        prefs(ctx).edit().putInt("adb_pair_port", port).apply();
+    }
+
+    public static String getAdbPairCode(Context ctx) {
+        return prefs(ctx).getString("adb_pair_code", "");
+    }
+
+    public static void setAdbPairCode(Context ctx, String code) {
+        prefs(ctx).edit().putString("adb_pair_code", code == null ? "" : code.trim()).apply();
+    }
+
+    public static boolean isAdbAutoConnect(Context ctx) {
+        return prefs(ctx).getBoolean("adb_auto_connect", true);
+    }
+
+    public static void setAdbAutoConnect(Context ctx, boolean v) {
+        prefs(ctx).edit().putBoolean("adb_auto_connect", v).apply();
     }
 
     public static String getAiProvider(Context ctx) {

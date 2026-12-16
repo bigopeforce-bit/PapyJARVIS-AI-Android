@@ -105,7 +105,7 @@ public final class RootShell {
         if (suOk) {
             return execSu(command, timeoutMs);
         }
-        if (appCtx != null && AdbBridge.isPortOpen(PapyJarvisPrefs.getAdbPort(appCtx), 350)) {
+        if (appCtx != null && AdbBridge.isPortOpen(AdbBridge.detectAdbPort(appCtx), 350)) {
             return execAdbSanitized(command, timeoutMs);
         }
         return execSu(command, timeoutMs);

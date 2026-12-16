@@ -201,12 +201,41 @@ public class AdbBridge {
         }
     }
 
+    public static int detectAdbPort(Context ctx) {
+        if (ctx == null) return 0;
+        int saved = PapyJarvisPrefs.getAdbPort(ctx);
+        if (isPortOpen(saved, 300)) return saved;
+        int[] cands = {5555, 5554, 5560, 5561, 5556, 5570};
+        for (int p : cands) {
+            if (p <= 0 || p > 65535) continue;
+            if (isPortOpen(p, 300)) return p;
+        }
+        return saved;
+    }
+
     public static boolean isAdbReady(Context ctx) {
         if (ctx == null) return false;
-        int port = PapyJarvisPrefs.getAdbPort(ctx);
+        int port = detectAdbPort(ctx);
         if (!isPortOpen(port, 400)) return false;
         RootShell.ExecResult res = exec(ctx, "id", 2500);
         return res.exitCode == 0 && res.stdout != null && res.stdout.contains("uid=");
+    }
+
+    public static boolean ensureAdbConnected(Context ctx) {
+        if (ctx == null) return false;
+        int port = detectAdbPort(ctx);
+        if (port > 0 && port != PapyJarvisPrefs.getAdbPort(ctx)) {
+            PapyJarvisPrefs.setAdbPort(ctx, port);
+        }
+        if (!isAdbReady(ctx)) {
+            // Trigger the wireless ADB authorization handshake ("Allow" prompt on the phone).
+            RootShell.ExecResult r = exec(ctx, "id", 20000);
+            if (r.exitCode == 0 && r.stdout != null && r.stdout.contains("uid=")) {
+                RootShell.invalidatePrivilegeCache();
+                return true;
+            }
+        }
+        return isAdbReady(ctx);
     }
 
     public static RootShell.ExecResult exec(Context ctx, String command, long timeoutMs) {

@@ -29,7 +29,7 @@ public class ReminderReceiver extends BroadcastReceiver {
 
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) {
-            Notification n = new Notification.Builder(context, "papypapyjarvis_core_channel")
+            Notification n = new Notification.Builder(context, "papyjarvis_core_channel")
                 .setContentTitle("PapyJARVIS-Al-Android // REMINDER")
                 .setContentText(msg)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)

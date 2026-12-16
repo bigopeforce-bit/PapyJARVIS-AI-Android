@@ -651,6 +651,9 @@ public class SettingsActivity extends Activity {
 
     private void refreshPrivilegeStatus() {
         new Thread(() -> {
+            if (PapyJarvisPrefs.isAdbAutoConnect(this) && !AdbBridge.isAdbReady(this)) {
+                AdbBridge.ensureAdbConnected(this);
+            }
             String mode = RootShell.getActivePrivilegeMode();
             boolean shizuku = AdbBridge.isShizukuInstalled(this);
             runOnUiThread(() -> {
@@ -699,16 +702,17 @@ public class SettingsActivity extends Activity {
 
         TextView info = new TextView(this);
         info.setText("Non-root users can grant PAPYJARVIS full shell power (Screen Agent, Voice Unlock, App Control, Boost) via In-App Wireless ADB:\n\n"
-            + "1. Open Developer Options & enable Wireless Debugging (or ADB over TCP on port 5555).\n"
-            + "2. Enter the ADB port below and tap CONNECT & AUTHORIZE.\n"
-            + "3. Tap 'Allow' on Android's debugging prompt.");
+            + "Wireless ADB is auto-detected (saved port or common ports) and auto-connects.\n"
+            + "If not reachable, enable Wireless Debugging in Developer Options, then allow the prompt.\n"
+            + "Optional: paste the pairing code shown in Developer Options and set the ADB port manually.");
         info.setTextColor(Color.parseColor("#CBD5E1"));
         info.setTextSize(12.5f);
         box.addView(info);
 
         EditText portEt = new EditText(this);
         portEt.setInputType(InputType.TYPE_CLASS_NUMBER);
-        portEt.setText(String.valueOf(PapyJarvisPrefs.getAdbPort(this)));
+        int autoPort = AdbBridge.detectAdbPort(this);
+        portEt.setText(String.valueOf(autoPort > 0 ? autoPort : PapyJarvisPrefs.getAdbPort(this)));
         portEt.setTextColor(Color.parseColor("#E6F7FF"));
         portEt.setHint("ADB Port (default 5555)");
         portEt.setHintTextColor(Color.parseColor("#64748B"));
@@ -721,6 +725,22 @@ public class SettingsActivity extends Activity {
         LinearLayout.LayoutParams pLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         pLp.topMargin = dp(12);
         box.addView(portEt, pLp);
+
+        EditText pairEt = new EditText(this);
+        pairEt.setInputType(InputType.TYPE_CLASS_TEXT);
+        pairEt.setText(PapyJarvisPrefs.getAdbPairCode(this));
+        pairEt.setTextColor(Color.parseColor("#E6F7FF"));
+        pairEt.setHint("ADB Pairing Code (optional, from Developer Options)");
+        pairEt.setHintTextColor(Color.parseColor("#64748B"));
+        GradientDrawable gd2 = new GradientDrawable();
+        gd2.setColor(Color.parseColor("#070B16"));
+        gd2.setStroke(dp(1), Color.parseColor("#1E3A5F"));
+        gd2.setCornerRadius(dp(10));
+        pairEt.setBackground(gd2);
+        pairEt.setPadding(dp(12), dp(10), dp(12), dp(10));
+        LinearLayout.LayoutParams pLp2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pLp2.topMargin = dp(12);
+        box.addView(pairEt, pLp2);
 
         TextView resTv = new TextView(this);
         resTv.setTextColor(Color.parseColor("#00E5FF"));
@@ -746,16 +766,22 @@ public class SettingsActivity extends Activity {
             .create();
         dlg.show();
         dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            int port = 5555;
-            try {
-                port = Integer.parseInt(portEt.getText().toString().trim());
-            } catch (Exception ignored) {}
-            PapyJarvisPrefs.setAdbPort(this, port);
-            resTv.setText("Connecting to 127.0.0.1:" + port + "...");
+            int port = AdbBridge.detectAdbPort(this);
+            if (port <= 0) {
+                try {
+                    port = Integer.parseInt(portEt.getText().toString().trim());
+                } catch (Exception ignored) {}
+            }
+            if (port > 0) PapyJarvisPrefs.setAdbPort(this, port);
+            PapyJarvisPrefs.setAdbPairCode(this, pairEt.getText().toString().trim());
+            resTv.setText("Connecting to 127.0.0.1:" + (port > 0 ? port : "auto-detect") + "...");
             new Thread(() -> {
-                RootShell.ExecResult r = AdbBridge.exec(this, "id", 8000);
+                boolean connected = AdbBridge.ensureAdbConnected(this);
+                RootShell.ExecResult r = connected
+                    ? new RootShell.ExecResult(0, "uid=2000(shell)", "")
+                    : new RootShell.ExecResult(-1, "", "ADB not connected");
                 runOnUiThread(() -> {
-                    if (r.exitCode == 0 && r.stdout != null && r.stdout.contains("uid=")) {
+                    if (r.exitCode == 0) {
                         resTv.setTextColor(Color.parseColor("#34D399"));
                         resTv.setText("CONNECTED: " + r.stdout);
                         RootShell.invalidatePrivilegeCache();

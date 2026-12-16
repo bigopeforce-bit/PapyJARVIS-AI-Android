@@ -46,7 +46,7 @@ public class PapyJarvisService extends Service {
     public static final String EXTRA_VOICE_NAME = "voice_name";
     public static final String EXTRA_EVENT_TYPE = "event_type";
 
-    private static final String CHANNEL_ID = "papypapyjarvis_core_channel";
+    private static final String CHANNEL_ID = "papyjarvis_core_channel";
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private PowerManager powerManager;
     private PowerManager.WakeLock wakeLock;
