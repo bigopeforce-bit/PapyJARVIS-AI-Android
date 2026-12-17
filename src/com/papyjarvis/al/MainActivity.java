@@ -103,6 +103,15 @@ public class MainActivity extends Activity {
                 startActivityForResult(cam, REQ_CAMERA);
             } catch (Throwable t) { appendLog("VISION", "Camera unavailable: " + t.getMessage(), "#FDE68A"); }
         }
+        if ("camera_capture".equals(a)) {
+            String mode = intent.getStringExtra("papy_camera_mode");
+            PapyJarvisPrefs.setPendingCameraMode(this, mode == null ? "vision" : mode);
+            try {
+                Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                if ("selfie".equals(mode)) cam.putExtra("android.intent.extras.CAMERA_FACING", 1);
+                startActivityForResult(cam, REQ_CAMERA);
+            } catch (Throwable t) { appendLog("VISION", "Camera unavailable: " + t.getMessage(), "#FDE68A"); }
+        }
     }
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -567,6 +576,13 @@ public class MainActivity extends Activity {
         stateLabel.setText("PROCESSING // NEURAL CORE");
 
         new Thread(() -> {
+            try {
+                String resolvedPhrase = CustomPhrases.resolve(this, text);
+                if (resolvedPhrase != null && !resolvedPhrase.isEmpty()) {
+                    submitCommand(resolvedPhrase);
+                    return;
+                }
+            } catch (Throwable ignored) {}
             String offline = RootShell.tryOfflineCommand(this, text);
             if (offline == null) {
                 offline = PluginEngine.handleCommand(this, text);
@@ -618,6 +634,16 @@ public class MainActivity extends Activity {
             if (offline == null) offline = FindMyPhone.handleCommand(this, text);
             if (offline == null) offline = CaptureInbox.handleCommand(this, text);
             if (offline == null) offline = ThermalGuard.handleCommand(this, text);
+            if (offline == null) offline = SavedPlaces.handleCommand(this, text);
+            if (offline == null) offline = CustomPhrases.handleCommand(this, text);
+            if (offline == null) offline = Habits.handleCommand(this, text);
+            if (offline == null) offline = HealthLog.handleCommand(this, text);
+            if (offline == null) offline = MoneyLog.handleCommand(this, text);
+            if (offline == null) offline = AppTimeLimits.handleCommand(this, text);
+            if (offline == null) offline = SmartHomeGroups.handleCommand(this, text);
+            if (offline == null) offline = PermissionAudit.handleCommand(this, text);
+            if (offline == null) offline = WeeklyReview.handleCommand(this, text);
+            if (offline == null) offline = VoiceCamera.handleCommand(this, text);
             if ("OPEN_CAMERA_OCR".equals(offline)) {
                 PapyJarvisPrefs.setPendingCameraMode(this, "ocr");
                 try {
@@ -990,14 +1016,22 @@ public class MainActivity extends Activity {
             if (bmp == null) return;
             final String mode = PapyJarvisPrefs.getPendingCameraMode(this);
             PapyJarvisPrefs.setPendingCameraMode(this, "vision");
-            appendLog("YOU", "ocr".equals(mode) ? "Read text from this photo" : "What am I looking at?", "#A7F3D0");
+            String label = "doc".equals(mode) ? "Scan this document" : ("qr".equals(mode) ? "Read this code"
+                    : ("selfie".equals(mode) ? "Describe my selfie" : "What am I looking at?"));
+            appendLog("YOU", label, "#A7F3D0");
             reactorView.setState(ArcReactorView.State.THINKING);
             new Thread(() -> {
                 String desc;
-                if ("ocr".equals(mode)) {
+                if ("doc".equals(mode) || "ocr".equals(mode) || "qr".equals(mode)) {
                     desc = OcrBridge.extractFromBitmap(bmp, this);
+                    if ("doc".equals(mode)) {
+                        String pdf = VoiceCamera.saveDocumentPdf(this, bmp);
+                        desc = "Document scanned" + (pdf == null ? "" : " and saved to " + pdf) + ".\n" + desc;
+                    }
                 } else {
                     desc = CameraVision.describeBitmap(bmp, this);
+                    String photo = VoiceCamera.savePhoto(this, bmp, "selfie".equals(mode) ? "selfie" : "photo");
+                    if (photo != null) desc = desc + "\n(Saved: " + photo + ")";
                 }
                 final String out = desc;
                 runOnUiThread(() -> {

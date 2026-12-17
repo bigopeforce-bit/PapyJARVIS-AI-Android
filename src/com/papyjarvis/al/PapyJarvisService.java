@@ -526,6 +526,14 @@ public class PapyJarvisService extends Service {
         new Thread(() -> {
             PapyJarvisPrefs.appendActionLog(this, "CMD: " + cmdText);
             String lowCmd = cmdText == null ? "" : cmdText.toLowerCase(Locale.ROOT).trim();
+            // user-defined phrase -> command aliases
+            try {
+                String resolvedPhrase = CustomPhrases.resolve(this, cmdText);
+                if (resolvedPhrase != null && !resolvedPhrase.isEmpty()) {
+                    processCommandInBackground(resolvedPhrase, fromOverlay);
+                    return;
+                }
+            } catch (Throwable ignored) {}
             // driving dashboard quick replies when driving mode active
             String dash = DrivingDashboard.handleCommand(this, cmdText);
             if (dash != null) { emitEvent("PAPYJARVIS", dash); return; }
@@ -630,6 +638,16 @@ public class PapyJarvisService extends Service {
             if (offline == null) offline = FindMyPhone.handleCommand(this, cmdText);
             if (offline == null) offline = CaptureInbox.handleCommand(this, cmdText);
             if (offline == null) offline = ThermalGuard.handleCommand(this, cmdText);
+            if (offline == null) offline = SavedPlaces.handleCommand(this, cmdText);
+            if (offline == null) offline = CustomPhrases.handleCommand(this, cmdText);
+            if (offline == null) offline = Habits.handleCommand(this, cmdText);
+            if (offline == null) offline = HealthLog.handleCommand(this, cmdText);
+            if (offline == null) offline = MoneyLog.handleCommand(this, cmdText);
+            if (offline == null) offline = AppTimeLimits.handleCommand(this, cmdText);
+            if (offline == null) offline = SmartHomeGroups.handleCommand(this, cmdText);
+            if (offline == null) offline = PermissionAudit.handleCommand(this, cmdText);
+            if (offline == null) offline = WeeklyReview.handleCommand(this, cmdText);
+            if (offline == null) offline = VoiceCamera.handleCommand(this, cmdText);
             if (offline != null) {
                 String handled = offline;
                 if (handled.startsWith("OPEN_URL:")) {
@@ -902,6 +920,32 @@ public class PapyJarvisService extends Service {
                 final String tmsg = th;
                 mainHandler.post(() -> { showStatusPill("Papy: " + tmsg, "#FFB020", 8000); if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(tmsg); });
             }
+            // saved places arrival/departure rules
+            try {
+                java.util.List<String> places = SavedPlaces.check(this);
+                if (places != null) for (String p : places) {
+                    if (p == null || p.isEmpty()) continue;
+                    PapyJarvisPrefs.appendActionLog(this, "PLACE: " + p);
+                    final String pmsg = p;
+                    if (pmsg.startsWith("RUN:")) {
+                        processCommandInBackground(pmsg.substring(4).trim(), false);
+                    } else {
+                        mainHandler.post(() -> { showStatusPill("Papy: " + pmsg, "#00E5FF", 7000); if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(pmsg); });
+                    }
+                }
+            } catch (Throwable ignored) {}
+            checkAndAnnounce(Habits.check(this), "HABIT", "#A7F3D0");
+            checkAndAnnounce(HealthLog.check(this), "HEALTH", "#7CFF9B");
+            checkAndAnnounce(AppTimeLimits.check(this), "APP-TIME", "#F59E0B");
+        } catch (Throwable ignored) {}
+    }
+
+    private void checkAndAnnounce(String msg, String tag, String color) {
+        if (msg == null || msg.isEmpty()) return;
+        try {
+            PapyJarvisPrefs.appendActionLog(this, tag + ": " + msg);
+            final String m = msg;
+            mainHandler.post(() -> { showStatusPill("Papy: " + m, color, 8000); if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(m); });
         } catch (Throwable ignored) {}
     }
 

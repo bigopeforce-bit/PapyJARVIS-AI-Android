@@ -1,5 +1,18 @@
 # Changelog
 
+## v8.14.0
+- Added `SavedPlaces`: named places (work, gym), distance/ETA, arrival/departure rules (`save work here`, `when I arrive at work, silence phone`).
+- Added `CustomPhrases`: user-defined phrase -> command aliases (`when I say 'I'm home', run good morning`), resolved before the built-in command chain.
+- Added `Habits` with daily check-in and streaks, plus missed-habit nudges.
+- Added `HealthLog`: water counting, medication reminders with `taken` confirmation/adherence, weight log.
+- Added `MoneyLog`: manual expenses by category with daily/weekly summaries (no bank access).
+- Added `AppTimeLimits`: per-app daily limits and screen-time reports via Usage Access, with once-a-day over-limit alerts.
+- Added `SmartHomeGroups`: `turn off all lights`, `turn off everything`, and named Home Assistant scenes.
+- Added `PermissionAudit`: readable reports of which apps hold mic/location/camera/contacts/calendar access.
+- Added `WeeklyReview`: digest of journal, habits, spending, screen time, with optional AI summary.
+- Added `VoiceCamera`: voice photo/selfie capture, document-to-PDF scan, and QR/barcode read-aloud.
+- Fixed missing `FindMyPhone$FindPhoneActivity` manifest registration from v8.13.0.
+
 ## v8.3.0
 - **AndroDive Engine** (Android-native Skydive / DeskDive autonomous control):
   - Persistent `su` / In-App ADB shell pipe (`AndroDiveEngine.fastExec`) for low-latency input dispatch.
