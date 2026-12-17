@@ -41,6 +41,7 @@ public class SettingsActivity extends Activity {
     private RadioButton rbOff, rbScreenOn, rbAlwaysOn;
     private RadioButton dtQuick, dtTorch, dtHud;
     private RadioButton rbExecAuto, rbExecRoot, rbExecAdb;
+    private RadioButton rbThemeGlass, rbThemeSolid;
     private TextView adbStatusTv, apiKeyLabelTv, customUrlLabelTv, aiTestStatusTv;
     private Switch voiceSwitch, shieldSwitch, orbSwitch;
     private Switch androVisionSwitch, androGateSwitch, androHudExclSwitch, androMcpSwitch;
@@ -49,24 +50,33 @@ public class SettingsActivity extends Activity {
     private TextToSpeech galleryTts;
     private int headerTapCount = 0;
     private long lastHeaderTapMs = 0L;
+    private boolean glassTheme = true;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         RootShell.init(this);
 
+        glassTheme = PapyJarvisPrefs.THEME_GLASS.equals(PapyJarvisPrefs.getAppearanceTheme(this));
+        boolean glass = glassTheme;
         LinearLayout outer = new LinearLayout(this);
         outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setBackgroundColor(Color.parseColor("#07110D"));
+        if (glass) {
+            GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.parseColor("#0B1F18"), Color.parseColor("#07110D"), Color.parseColor("#050D0A")});
+            outer.setBackground(bg);
+        } else {
+            outer.setBackgroundColor(Color.parseColor("#07110D"));
+        }
 
         // Top Bar
         LinearLayout topBar = new LinearLayout(this);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
         topBar.setPadding(dp(16), dp(14), dp(16), dp(12));
-        topBar.setBackgroundColor(Color.parseColor("#0A1A14"));
+        topBar.setBackgroundColor(Color.parseColor(glassTheme ? "#2210221B" : "#0A1A14"));
 
-        Button backBtn = makeActionBtn("←", "#2A16352B", "#66A7F3D0", "#A7F3D0");
+        Button backBtn = makeActionBtn("←", glassTheme ? "#2A16352B" : "#10241B", glassTheme ? "#66A7F3D0" : "#2F6B56", "#A7F3D0");
         backBtn.setOnClickListener(v -> finish());
         LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(dp(42), dp(36));
         bLp.rightMargin = dp(12);
@@ -198,6 +208,19 @@ public class SettingsActivity extends Activity {
         Button doctorBtn = makeActionBtn("RUN ANDRODIVE DOCTOR & BENCH", "#2A16352B", "#A7F3D0", "#A7F3D0");
         doctorBtn.setOnClickListener(v -> showAndroDiveDoctorDialog());
         cAndroDive.addView(doctorBtn, btnLp(dp(10)));
+
+        // Card 1.9: Appearance
+        LinearLayout cAppearance = makeCard(root, "APPEARANCE");
+        addSubLabel(cAppearance, "Visual Theme");
+        RadioGroup themeGroup = new RadioGroup(this);
+        rbThemeGlass = makeRadio("Transparent Glass (Nature)");
+        rbThemeSolid = makeRadio("Solid Nature");
+        themeGroup.addView(rbThemeGlass);
+        themeGroup.addView(rbThemeSolid);
+        cAppearance.addView(themeGroup);
+        String theme = PapyJarvisPrefs.getAppearanceTheme(this);
+        if (PapyJarvisPrefs.THEME_SOLID.equals(theme)) rbThemeSolid.setChecked(true);
+        else rbThemeGlass.setChecked(true);
 
         // Card 2: Voice & Audio
         LinearLayout cVoice = makeCard(root, "VOICE & WIND");
@@ -630,6 +653,8 @@ public class SettingsActivity extends Activity {
         PapyJarvisPrefs.setAndroDiveMcpEnabled(this, androMcpSwitch.isChecked());
         if (androMcpSwitch.isChecked()) AndroDiveMcpServer.start(this);
         else AndroDiveMcpServer.stop();
+
+        PapyJarvisPrefs.setAppearanceTheme(this, rbThemeSolid.isChecked() ? PapyJarvisPrefs.THEME_SOLID : PapyJarvisPrefs.THEME_GLASS);
 
         if (orbSwitch.isChecked() && !Settings.canDrawOverlays(this)) {
             startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));

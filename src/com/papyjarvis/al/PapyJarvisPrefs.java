@@ -22,6 +22,9 @@ public final class PapyJarvisPrefs {
     public static final String EXEC_MODE_ROOT = "ROOT";
     public static final String EXEC_MODE_ADB = "ADB";
 
+    public static final String THEME_GLASS = "GLASS";
+    public static final String THEME_SOLID = "SOLID";
+
     public static final String AI_FREE = "FREE";
     public static final String AI_KILO_FREE = "KILO_FREE";
     public static final String AI_GEMINI = "GEMINI";
@@ -183,6 +186,15 @@ public final class PapyJarvisPrefs {
 
     public static void setOrbEnabled(Context ctx, boolean enabled) {
         prefs(ctx).edit().putBoolean("orb_enabled", enabled).apply();
+    }
+
+    public static String getAppearanceTheme(Context ctx) {
+        return prefs(ctx).getString("appearance_theme", THEME_GLASS);
+    }
+
+    public static void setAppearanceTheme(Context ctx, String theme) {
+        String v = THEME_SOLID.equals(theme) ? THEME_SOLID : THEME_GLASS;
+        prefs(ctx).edit().putString("appearance_theme", v).apply();
     }
 
     public static String getUnlockPin(Context ctx) {

@@ -108,24 +108,28 @@ public class MainActivity extends Activity {
         if (RootShell.PRIV_ROOT.equals(priv)) {
             rootBadge.setText("● ROOT");
             rootBadge.setTextColor(Color.parseColor("#7CFF9B"));
-            rootBadge.setBackground(cyberBox("#331A4D36", "#A7F3D0", 1, 20));
+            rootBadge.setBackground(cyberBox(themeFill("#331A4D36","#0B2218"), "#A7F3D0", 1, 20));
         } else if (RootShell.PRIV_ADB.equals(priv)) {
             rootBadge.setText("● IN-APP ADB");
             rootBadge.setTextColor(Color.parseColor("#7CFF9B"));
-            rootBadge.setBackground(cyberBox("#33164A44", "#99A7F3D0", 1, 20));
+            rootBadge.setBackground(cyberBox(themeFill("#33164A44","#0A2320"), "#99A7F3D0", 1, 20));
         } else {
             rootBadge.setText("● NO PRIV");
             rootBadge.setTextColor(Color.parseColor("#FF3366"));
-            rootBadge.setBackground(cyberBox("#334A1A22", "#AAFB7185", 1, 20));
+            rootBadge.setBackground(cyberBox(themeFill("#334A1A22","#2A1116"), "#AAFB7185", 1, 20));
         }
     }
 
     private void buildCyberpunkHud() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{Color.parseColor("#0B1F18"), Color.parseColor("#07110D"), Color.parseColor("#050D0A")});
-        root.setBackground(bg);
+        if (isGlassTheme()) {
+            GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.parseColor("#0B1F18"), Color.parseColor("#07110D"), Color.parseColor("#050D0A")});
+            root.setBackground(bg);
+        } else {
+            root.setBackgroundColor(Color.parseColor("#07110D"));
+        }
         int pad = dp(14);
         root.setPadding(pad, dp(10), pad, pad);
 
@@ -161,7 +165,7 @@ public class MainActivity extends Activity {
         rootBadge.setTextSize(10.5f);
         rootBadge.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         rootBadge.setPadding(dp(10), dp(5), dp(10), dp(5));
-        rootBadge.setBackground(cyberBox("#1A1C3A2E", "#66CFFAE3", 1, 22));
+        rootBadge.setBackground(cyberBox(themeFill("#1A1C3A2E","#10241B"), themeStroke("#66CFFAE3","#2F6B56"), 1, 22));
         header.addView(rootBadge);
 
         Button settingsBtn = new Button(this);
@@ -170,7 +174,7 @@ public class MainActivity extends Activity {
         settingsBtn.setTextSize(10.5f);
         settingsBtn.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
         settingsBtn.setPadding(dp(12), 0, dp(12), 0);
-        settingsBtn.setBackground(cyberBox("#1A1C3A2E", "#88CFFAE3", 1, 22));
+        settingsBtn.setBackground(cyberBox(themeFill("#1A1C3A2E","#10241B"), themeStroke("#88CFFAE3","#7CFF9B"), 1, 22));
         LinearLayout.LayoutParams cfgLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(34));
         cfgLp.leftMargin = dp(8);
         settingsBtn.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
@@ -272,7 +276,7 @@ public class MainActivity extends Activity {
 
         // Chat Bubble Feed
         logScroll = new ScrollView(this);
-        logScroll.setBackground(cyberBox("#1414271F", "#44A7F3D0", 1, 22));
+        logScroll.setBackground(cyberBox(themeFill("#1414271F","#0A1914"), themeStroke("#44A7F3D0","#2F6B56"), 1, 22));
         logScroll.setPadding(dp(10), dp(10), dp(10), dp(10));
         logScroll.setVerticalScrollBarEnabled(false);
         LinearLayout.LayoutParams logLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
@@ -297,7 +301,7 @@ public class MainActivity extends Activity {
         LinearLayout inputBar = new LinearLayout(this);
         inputBar.setOrientation(LinearLayout.HORIZONTAL);
         inputBar.setGravity(Gravity.CENTER_VERTICAL);
-        inputBar.setBackground(cyberBox("#181A332A", "#55A7F3D0", 1, 26));
+        inputBar.setBackground(cyberBox(themeFill("#181A332A","#0D211A"), themeStroke("#55A7F3D0","#2F6B56"), 1, 26));
         inputBar.setPadding(dp(14), dp(5), dp(6), dp(5));
         LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         barLp.topMargin = dp(10);
@@ -328,7 +332,7 @@ public class MainActivity extends Activity {
         micBtn.setTextColor(Color.parseColor("#07110D"));
         micBtn.setTextSize(11f);
         micBtn.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
-        micBtn.setBackground(cyberBox("#997CFF9B", "#CCECFDF5", 1, 22));
+        micBtn.setBackground(cyberBox(themeFill("#997CFF9B","#7CFF9B"), "#CCECFDF5", 1, 22));
         micBtn.setPadding(0, 0, 0, 0);
         LinearLayout.LayoutParams micLp = new LinearLayout.LayoutParams(dp(48), dp(36));
         micLp.rightMargin = dp(6);
@@ -339,7 +343,7 @@ public class MainActivity extends Activity {
         sendBtn.setText("➤");
         sendBtn.setTextColor(Color.parseColor("#7CFF9B"));
         sendBtn.setTextSize(15f);
-        sendBtn.setBackground(cyberBox("#22245A40", "#99CFFAE3", 1, 22));
+        sendBtn.setBackground(cyberBox(themeFill("#22245A40","#123126"), themeStroke("#99CFFAE3","#7CFF9B"), 1, 22));
         sendBtn.setPadding(0, 0, 0, 0);
         LinearLayout.LayoutParams sendLp = new LinearLayout.LayoutParams(dp(44), dp(36));
         sendBtn.setOnClickListener(v -> sendFromInput());
@@ -363,14 +367,23 @@ public class MainActivity extends Activity {
         tv.setGravity(Gravity.CENTER);
         tv.setLineSpacing(2f, 1.15f);
         tv.setPadding(dp(8), dp(9), dp(8), dp(9));
-        GradientDrawable gd = new GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{Color.parseColor("#111C33"), Color.parseColor("#0A1020")}
-        );
-        gd.setStroke(dp(1), Color.parseColor(accentHex));
-        gd.setAlpha(235);
-        gd.setCornerRadius(dp(14));
-        tv.setBackground(gd);
+        if (isGlassTheme()) {
+            GradientDrawable gd = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.parseColor("#2A1C3A2E"), Color.parseColor("#1414271F")}
+            );
+            gd.setStroke(dp(1), Color.parseColor(accentHex));
+            gd.setCornerRadius(dp(18));
+            tv.setBackground(gd);
+        } else {
+            GradientDrawable gd = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.parseColor("#123126"), Color.parseColor("#0A1914")}
+            );
+            gd.setStroke(dp(1), Color.parseColor(accentHex));
+            gd.setCornerRadius(dp(14));
+            tv.setBackground(gd);
+        }
         return tv;
     }
 
@@ -386,7 +399,7 @@ public class MainActivity extends Activity {
         b.setTextColor(Color.parseColor("#A7F3D0"));
         b.setTextSize(10.5f);
         b.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
-        b.setBackground(cyberBox("#1A1E3D30", "#88CFFAE3", 1, 22));
+        b.setBackground(cyberBox(themeFill("#1A1E3D30","#10281F"), themeStroke("#88CFFAE3","#2F6B56"), 1, 22));
         b.setPadding(dp(12), 0, dp(12), 0);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(32));
         lp.rightMargin = dp(6);
@@ -402,6 +415,19 @@ public class MainActivity extends Activity {
         return gd;
     }
 
+
+    private boolean isGlassTheme() {
+        try { return PapyJarvisPrefs.THEME_GLASS.equals(PapyJarvisPrefs.getAppearanceTheme(this)); }
+        catch (Throwable t) { return true; }
+    }
+
+    private String themeFill(String glass, String solid) {
+        return isGlassTheme() ? glass : solid;
+    }
+
+    private String themeStroke(String glass, String solid) {
+        return isGlassTheme() ? glass : solid;
+    }
     private int dp(int v) {
         return (int) (v * getResources().getDisplayMetrics().density);
     }
@@ -683,13 +709,13 @@ public class MainActivity extends Activity {
         bubble.setPadding(dp(12), dp(8), dp(12), dp(8));
 
         if (isUser) {
-            bubble.setBackground(cyberBox("#2E1E6B4A", "#99A7F3D0", 1, 20));
+            bubble.setBackground(cyberBox(themeFill("#2E1E6B4A","#123126"), themeStroke("#99A7F3D0","#7CFF9B"), 1, 20));
         } else if (isCode) {
-            bubble.setBackground(cyberBox("#14121F1A", "#557CFF9B", 1, 18));
+            bubble.setBackground(cyberBox(themeFill("#14121F1A","#0E1F19"), themeStroke("#557CFF9B","#5EEAD4"), 1, 18));
         } else if ("AGENT".equals(tag)) {
-            bubble.setBackground(cyberBox("#22303A14", "#77FDE68A", 1, 20));
+            bubble.setBackground(cyberBox(themeFill("#22303A14","#1F2A12"), themeStroke("#77FDE68A","#FDE68A"), 1, 20));
         } else {
-            bubble.setBackground(cyberBox("#1C18382D", "#666BE7A8", 1, 20));
+            bubble.setBackground(cyberBox(themeFill("#1C18382D","#122A20"), themeStroke("#666BE7A8","#34D399"), 1, 20));
         }
 
         TextView head = new TextView(this);
