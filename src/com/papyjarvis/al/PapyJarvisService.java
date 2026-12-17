@@ -222,11 +222,23 @@ public class PapyJarvisService extends Service {
         try {
             recognizer = SpeechRecognizer.createSpeechRecognizer(this);
             recognizer.setRecognitionListener(new RecognitionListener() {
-                @Override public void onReadyForSpeech(Bundle params) {}
-                @Override public void onBeginningOfSpeech() {}
+                @Override public void onReadyForSpeech(Bundle params) {
+                    if (isOnDemand || awaitingCommandAfterWake) {
+                        showStatusPill("Listening...", "#00FFCC", 0);
+                    }
+                }
+                @Override public void onBeginningOfSpeech() {
+                    if (isOnDemand || awaitingCommandAfterWake) {
+                        showStatusPill("Hearing you...", "#00FFCC", 0);
+                    }
+                }
                 @Override public void onRmsChanged(float rmsdB) {}
                 @Override public void onBufferReceived(byte[] buffer) {}
-                @Override public void onEndOfSpeech() {}
+                @Override public void onEndOfSpeech() {
+                    if (isOnDemand || awaitingCommandAfterWake) {
+                        showStatusPill("Processing speech...", "#38BDF8", 0);
+                    }
+                }
                 @Override public void onEvent(int eventType, Bundle params) {}
 
                 @Override
@@ -238,12 +250,24 @@ public class PapyJarvisService extends Service {
                         destroyRecognizer();
                         return;
                     }
-                    awaitingCommandAfterWake = false;
+                    if (awaitingCommandAfterWake) {
+                        awaitingCommandAfterWake = false;
+                        showStatusPill("Didn't catch that. Say \"Hey Papy\" again.", "#FFB020", 2500);
+                    }
                     scheduleNextListen(error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ? 1200 : 700);
                 }
 
                 @Override
-                public void onPartialResults(Bundle partialResults) {}
+                public void onPartialResults(Bundle partialResults) {
+                    ArrayList<String> part = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (part != null && !part.isEmpty()) {
+                        String heard = part.get(0);
+                        if (isOnDemand || awaitingCommandAfterWake) {
+                            showStatusPill("Hearing: " + heard, "#00FFCC", 0);
+                            setOrbColor("#00FF9D");
+                        }
+                    }
+                }
 
                 @Override
                 public void onResults(Bundle results) {
@@ -254,7 +278,7 @@ public class PapyJarvisService extends Service {
                         if (list != null && !list.isEmpty()) {
                             String cmd = list.get(0);
                             setOrbColor("#38BDF8");
-                            showStatusPill("PROCESSING: " + cmd, "#38BDF8", 0);
+                            showStatusPill("You said: " + cmd, "#38BDF8", 0);
                             emitEvent("USER", cmd);
                             processCommandInBackground(cmd, true);
                         } else {
@@ -266,7 +290,10 @@ public class PapyJarvisService extends Service {
                     if (list != null && !list.isEmpty()) {
                         handleHeardPhrase(list.get(0));
                     } else {
-                        awaitingCommandAfterWake = false;
+                        if (awaitingCommandAfterWake) {
+                            awaitingCommandAfterWake = false;
+                            showStatusPill("Didn't catch that. Say \"Hey Papy\" again.", "#FFB020", 2500);
+                        }
                         scheduleNextListen(500);
                     }
                 }
@@ -274,11 +301,13 @@ public class PapyJarvisService extends Service {
 
             Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
             intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
             String lang = PapyJarvisPrefs.getVoiceLang(this);
             if (!"auto".equals(lang)) {
                 intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
+            } else {
+                intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag());
             }
             recognizer.startListening(intent);
         } catch (Throwable t) {
@@ -303,12 +332,15 @@ public class PapyJarvisService extends Service {
                 awaitingCommandAfterWake = true;
                 speak("Yes, Sir.");
                 emitEvent("PAPYJARVIS", "Yes, Sir.");
-                showStatusPill("Yes, Sir.", "#7CFF9B", 2500);
+                showStatusPill("Yes, Sir. Listening...", "#7CFF9B", 0);
+                setOrbColor("#00FF9D");
                 scheduleNextListen(900);
                 return;
             }
             if (cmd.isEmpty()) { scheduleNextListen(500); return; }
             emitEvent("USER", cmd);
+            showStatusPill("You said: " + cmd, "#38BDF8", 0);
+            setOrbColor("#38BDF8");
             processCommandInBackground(cmd, false);
             scheduleNextListen(1500);
             return;
@@ -321,10 +353,13 @@ public class PapyJarvisService extends Service {
                 speak("Yes, Sir.");
                 emitEvent("WAKE", "Wake word detected");
                 emitEvent("PAPYJARVIS", "Yes, Sir.");
-                showStatusPill("Yes, Sir.", "#7CFF9B", 2500);
+                showStatusPill("Yes, Sir. Listening...", "#7CFF9B", 0);
+                setOrbColor("#00FF9D");
                 scheduleNextListen(900);
             } else {
                 emitEvent("USER", remainder);
+                showStatusPill("You said: " + remainder, "#38BDF8", 0);
+                setOrbColor("#38BDF8");
                 processCommandInBackground(remainder, false);
                 scheduleNextListen(1500);
             }
@@ -394,12 +429,12 @@ public class PapyJarvisService extends Service {
             String offline = RootShell.tryOfflineCommand(this, cmdText);
             if (offline != null) {
                 emitEvent("PAPYJARVIS", offline);
-                if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(offline);
                 mainHandler.post(() -> {
                     setOrbColor("#00F0FF");
-                    if (fromOverlay) showStatusPill(offline, "#00F0FF", 4500);
+                    showStatusPill("Papy: " + offline, "#7CFF9B", 6000);
                     appendQuickBoxOutput("PAPYJARVIS: " + offline);
                 });
+                if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(offline);
                 return;
             }
             GeminiBrain.BrainResponse resp = GeminiBrain.ask(this, cmdText);
@@ -429,12 +464,13 @@ public class PapyJarvisService extends Service {
             }
             String outMsg = fullReply.toString();
             emitEvent("PAPYJARVIS", outMsg);
-            if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(resp.reply);
+            final String reply = resp.reply;
             mainHandler.post(() -> {
                 setOrbColor("#00F0FF");
-                if (fromOverlay) showStatusPill(resp.reply, "#00F0FF", 5000);
+                showStatusPill("Papy: " + reply, "#7CFF9B", 7000);
                 appendQuickBoxOutput("PAPYJARVIS: " + outMsg);
             });
+            if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(reply);
         }).start();
     }
 
@@ -546,7 +582,13 @@ public class PapyJarvisService extends Service {
     }
 
     private void speak(String text) {
-        GeminiTts.speakAsync(this, text, () -> {
+        final String t = text == null ? "" : text;
+        mainHandler.post(() -> {
+            if (statusPillView != null && t != null && !t.isEmpty()) {
+                // keep live reply visible while speaking
+            }
+        });
+        GeminiTts.speakAsync(this, t, () -> {
             if (ttsReady && tts != null) {
                 try {
                     boolean isBn = GeminiTts.containsBangla(text);
