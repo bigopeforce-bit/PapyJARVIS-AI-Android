@@ -66,7 +66,7 @@ public class SettingsActivity extends Activity {
         topBar.setPadding(dp(16), dp(14), dp(16), dp(12));
         topBar.setBackgroundColor(Color.parseColor("#0A1A14"));
 
-        Button backBtn = makeActionBtn("←", "#10241B", "#2F6B56", "#7CFF9B");
+        Button backBtn = makeActionBtn("←", "#2A16352B", "#66A7F3D0", "#A7F3D0");
         backBtn.setOnClickListener(v -> finish());
         LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(dp(42), dp(36));
         bLp.rightMargin = dp(12);
@@ -139,7 +139,7 @@ public class SettingsActivity extends Activity {
         aiTestStatusTv.setPadding(0, dp(6), 0, 0);
         cNeural.addView(aiTestStatusTv);
 
-        Button testAiBtn = makeActionBtn("TEST AI CONNECTION", "#10241B", "#7CFF9B", "#7CFF9B");
+        Button testAiBtn = makeActionBtn("TEST AI CONNECTION", "#2A16352B", "#A7F3D0", "#A7F3D0");
         testAiBtn.setOnClickListener(v -> {
             String curProv = selectedProvider;
             String curKey = apiKeyEt.getText().toString().trim();
@@ -184,7 +184,7 @@ public class SettingsActivity extends Activity {
         else if (PapyJarvisPrefs.EXEC_MODE_ADB.equals(exMode)) rbExecAdb.setChecked(true);
         else rbExecAuto.setChecked(true);
 
-        Button adbSetupBtn = makeActionBtn("SETUP IN-APP WIRELESS ADB (NON-ROOT)", "#10241B", "#7CFF9B", "#7CFF9B");
+        Button adbSetupBtn = makeActionBtn("SETUP IN-APP WIRELESS ADB (NON-ROOT)", "#2A16352B", "#A7F3D0", "#A7F3D0");
         adbSetupBtn.setOnClickListener(v -> showAdbSetupDialog());
         cExec.addView(adbSetupBtn, btnLp(dp(10)));
 
@@ -195,7 +195,7 @@ public class SettingsActivity extends Activity {
         androHudExclSwitch = addSwitch(cAndroDive, "Exclude Live HUD During Capture", PapyJarvisPrefs.isAndroDiveHudExclude(this));
         androMcpSwitch = addSwitch(cAndroDive, "Local MCP Server (127.0.0.1:8765)", PapyJarvisPrefs.isAndroDiveMcpEnabled(this));
 
-        Button doctorBtn = makeActionBtn("RUN ANDRODIVE DOCTOR & BENCH", "#10241B", "#7CFF9B", "#7CFF9B");
+        Button doctorBtn = makeActionBtn("RUN ANDRODIVE DOCTOR & BENCH", "#2A16352B", "#A7F3D0", "#A7F3D0");
         doctorBtn.setOnClickListener(v -> showAndroDiveDoctorDialog());
         cAndroDive.addView(doctorBtn, btnLp(dp(10)));
 
@@ -258,7 +258,7 @@ public class SettingsActivity extends Activity {
         else if ("Kore".equals(curVoice)) vKore.setChecked(true);
         else vCharon.setChecked(true);
 
-        Button testVoiceBtn = makeActionBtn("TEST VOICE", "#10241B", "#7CFF9B", "#7CFF9B");
+        Button testVoiceBtn = makeActionBtn("TEST VOICE", "#2A16352B", "#A7F3D0", "#A7F3D0");
         testVoiceBtn.setOnClickListener(v -> {
             PapyJarvisPrefs.setTtsVoice(this, selectedVoice());
             PapyJarvisPrefs.setVoiceEngine(this, selectedEngine());
@@ -340,14 +340,14 @@ public class SettingsActivity extends Activity {
         LinearLayout cMaint = makeCard(root, "STORAGE & MAINTENANCE");
         LinearLayout maintRow = new LinearLayout(this);
         maintRow.setOrientation(LinearLayout.HORIZONTAL);
-        Button clrMem = makeActionBtn("CLEAR MEMORY", "#10241B", "#8B5CF6", "#C4B5FD");
+        Button clrMem = makeActionBtn("CLEAR MEMORY", "#2A221A3A", "#AA86EFAC", "#D7FBE8");
         clrMem.setOnClickListener(v -> {
             PapyJarvisMemory.clearAll(this);
             Toast.makeText(this, "Long-term memory cleared", Toast.LENGTH_SHORT).show();
         });
         maintRow.addView(clrMem, new LinearLayout.LayoutParams(0, dp(40), 1f));
 
-        Button clrTts = makeActionBtn("CLEAR AUDIO CACHE", "#10241B", "#FB7185", "#FDA4AF");
+        Button clrTts = makeActionBtn("CLEAR AUDIO CACHE", "#2A2A141A", "#AAFB7185", "#FECACA");
         clrTts.setOnClickListener(v -> {
             GeminiTts.clearCache(this);
             Toast.makeText(this, "TTS audio cache cleared", Toast.LENGTH_SHORT).show();
@@ -418,7 +418,7 @@ public class SettingsActivity extends Activity {
             et.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         }
         GradientDrawable gd = new GradientDrawable();
-        gd.setColor(Color.parseColor("#091A14"));
+        gd.setColor(Color.parseColor("#1F10261E"));
         gd.setStroke(dp(1), Color.parseColor("#2F6B56"));
         gd.setCornerRadius(dp(16));
         et.setBackground(gd);
@@ -509,7 +509,7 @@ public class SettingsActivity extends Activity {
                     row.setOrientation(LinearLayout.HORIZONTAL);
                     row.setGravity(Gravity.CENTER_VERTICAL);
                     GradientDrawable gd = new GradientDrawable();
-                    gd.setColor(Color.parseColor(isSel ? "#0E2A47" : "#091A14"));
+                    gd.setColor(Color.parseColor(isSel ? "#3A1E5A3A" : "#1A10261E"));
                     gd.setStroke(dp(1), Color.parseColor(isSel ? "#7CFF9B" : "#2F6B56"));
                     gd.setCornerRadius(dp(16));
                     row.setBackground(gd);
@@ -531,7 +531,7 @@ public class SettingsActivity extends Activity {
                     lbl.setTextSize(12f);
                     row.addView(lbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-                    Button prev = makeActionBtn("▶", "#10241B", "#7CFF9B", "#7CFF9B");
+                    Button prev = makeActionBtn("▶", "#2A16352B", "#A7F3D0", "#A7F3D0");
                     prev.setOnClickListener(x -> {
                         Intent svc = new Intent(this, PapyJarvisService.class);
                         svc.setAction(PapyJarvisService.ACTION_PREVIEW_LOCAL);
@@ -543,7 +543,7 @@ public class SettingsActivity extends Activity {
                     pLp.rightMargin = dp(6);
                     row.addView(prev, pLp);
 
-                    Button useBtn = makeActionBtn((isSel && localActive) ? "ACTIVE" : "USE", (isSel && localActive) ? "#7CFF9B" : "#10241B", "#7CFF9B", (isSel && localActive) ? "#07110D" : "#7CFF9B");
+                    Button useBtn = makeActionBtn((isSel && localActive) ? "ACTIVE" : "USE", (isSel && localActive) ? "#AA7CFF9B" : "#2A16352B", "#A7F3D0", (isSel && localActive) ? "#062014" : "#D7FBE8");
                     useBtn.setOnClickListener(x -> {
                         if (isBn) PapyJarvisPrefs.setLocalBnVoice(this, v.getName());
                         else PapyJarvisPrefs.setLocalEnVoice(this, v.getName());
@@ -720,7 +720,7 @@ public class SettingsActivity extends Activity {
         portEt.setHint("ADB Port (default 5555)");
         portEt.setHintTextColor(Color.parseColor("#64748B"));
         GradientDrawable gd = new GradientDrawable();
-        gd.setColor(Color.parseColor("#091A14"));
+        gd.setColor(Color.parseColor("#1F10261E"));
         gd.setStroke(dp(1), Color.parseColor("#2F6B56"));
         gd.setCornerRadius(dp(16));
         portEt.setBackground(gd);
@@ -736,7 +736,7 @@ public class SettingsActivity extends Activity {
         pairEt.setHint("ADB Pairing Code (optional, from Developer Options)");
         pairEt.setHintTextColor(Color.parseColor("#64748B"));
         GradientDrawable gd2 = new GradientDrawable();
-        gd2.setColor(Color.parseColor("#091A14"));
+        gd2.setColor(Color.parseColor("#1F10261E"));
         gd2.setStroke(dp(1), Color.parseColor("#2F6B56"));
         gd2.setCornerRadius(dp(10));
         pairEt.setBackground(gd2);
@@ -751,7 +751,7 @@ public class SettingsActivity extends Activity {
         resTv.setPadding(0, dp(10), 0, 0);
         box.addView(resTv);
 
-        Button devBtn = makeActionBtn("OPEN DEVELOPER OPTIONS", "#10241B", "#2F6B56", "#7CFF9B");
+        Button devBtn = makeActionBtn("OPEN DEVELOPER OPTIONS", "#2A16352B", "#66A7F3D0", "#A7F3D0");
         devBtn.setOnClickListener(v -> {
             try {
                 startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
@@ -819,7 +819,7 @@ public class SettingsActivity extends Activity {
             et.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         }
         GradientDrawable gd = new GradientDrawable();
-        gd.setColor(Color.parseColor("#091A14"));
+        gd.setColor(Color.parseColor("#1F10261E"));
         gd.setStroke(dp(1), Color.parseColor("#2F6B56"));
         gd.setCornerRadius(dp(16));
         et.setBackground(gd);
@@ -839,7 +839,7 @@ public class SettingsActivity extends Activity {
             boolean active = p.equals(selectedProvider);
             Button chip = makeActionBtn(
                 PapyJarvisPrefs.getProviderLabel(p),
-                active ? "#7CFF9B" : "#10241B",
+                active ? "#AA7CFF9B" : "#2A16352B",
                 active ? "#7CFF9B" : "#2F6B56",
                 active ? "#07110D" : "#D7FBE8"
             );
@@ -872,7 +872,7 @@ public class SettingsActivity extends Activity {
         modelPresetsRow.removeAllViews();
         String[] presets = getPresetsForProvider(selectedProvider);
         for (String m : presets) {
-            Button mChip = makeActionBtn(m, "#091A14", "#2F6B56", "#7CFF9B");
+            Button mChip = makeActionBtn(m, "#2214271F", "#66A7F3D0", "#D7FBE8");
             mChip.setTextSize(10.5f);
             mChip.setPadding(dp(10), 0, dp(10), 0);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(28));

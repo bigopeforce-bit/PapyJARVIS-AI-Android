@@ -201,12 +201,12 @@ public class ArcReactorView extends View {
         }
 
         glowPaint.setColor(primary);
-        glowPaint.setAlpha((int) (40 + 50 * pulse));
+        glowPaint.setAlpha((int) (28 + 40 * pulse));
         glowPaint.setStrokeWidth(coreMaxR * 0.18f);
         canvas.drawCircle(cx, cy, coreMaxR * 0.88f, glowPaint);
 
         ringPaint.setColor(primary);
-        ringPaint.setAlpha(225);
+        ringPaint.setAlpha(190);
         ringPaint.setStrokeWidth(4.5f);
         oval.set(cx - coreMaxR, cy - coreMaxR, cx + coreMaxR, cy + coreMaxR);
         for (int i = 0; i < 4; i++) {
@@ -215,7 +215,7 @@ public class ArcReactorView extends View {
 
         float rMid = coreMaxR * 0.66f;
         ringPaint.setColor(secondary);
-        ringPaint.setAlpha(230);
+        ringPaint.setAlpha(200);
         ringPaint.setStrokeWidth(5.5f);
         oval.set(cx - rMid, cy - rMid, cx + rMid, cy + rMid);
         for (int i = 0; i < 3; i++) {
@@ -224,12 +224,12 @@ public class ArcReactorView extends View {
 
         float rCore = coreMaxR * (0.34f + 0.08f * pulse + 0.22f * audioLevel);
         corePaint.setColor(primary);
-        corePaint.setAlpha((int) (95 + 65 * audioLevel));
+        corePaint.setAlpha((int) (70 + 55 * audioLevel));
         canvas.drawCircle(cx, cy, rCore * (1.35f + 0.25f * audioLevel), corePaint);
-        corePaint.setAlpha(215);
+        corePaint.setAlpha(185);
         canvas.drawCircle(cx, cy, rCore, corePaint);
         corePaint.setColor(Color.WHITE);
-        corePaint.setAlpha(225);
+        corePaint.setAlpha(210);
         canvas.drawCircle(cx, cy, rCore * 0.45f, corePaint);
 
         nodeTextPaint.setTextSize(Math.max(18f, nodeR * 0.44f));
@@ -237,11 +237,11 @@ public class ArcReactorView extends View {
             boolean isAct = NODES[i].equals(activeNode);
             float r = isAct ? nodeR * (1.12f + 0.06f * pulse) : nodeR;
 
-            nodeBgPaint.setColor(Color.parseColor(isAct ? "#1F3A1A" : "#0D211A"));
+            nodeBgPaint.setColor(Color.parseColor(isAct ? "#55365A24" : "#3314271F"));
             canvas.drawCircle(nodeX[i], nodeY[i], r, nodeBgPaint);
 
             nodeStrokePaint.setColor(isAct ? Color.parseColor("#FDE68A") : primary);
-            nodeStrokePaint.setAlpha(isAct ? 255 : 185);
+            nodeStrokePaint.setAlpha(isAct ? 235 : 150);
             nodeStrokePaint.setStrokeWidth(isAct ? 4f : 2.2f);
             canvas.drawCircle(nodeX[i], nodeY[i], r, nodeStrokePaint);
 

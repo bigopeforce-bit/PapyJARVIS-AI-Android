@@ -100,7 +100,7 @@ public class MainActivity extends Activity {
             });
         }).start();
 
-        appendLog("PapyJARVIS-Al-Android", "All systems initialized and ready, " + PapyJarvisPrefs.getCallName(this) + ".", "#7CFF9B");
+        appendLog("PapyJARVIS-Al-Android", "Bio-neural systems awake and ready, " + PapyJarvisPrefs.getCallName(this) + ".", "#7CFF9B");
     }
 
     private void applyPrivilegeBadge(String priv) {
@@ -108,22 +108,24 @@ public class MainActivity extends Activity {
         if (RootShell.PRIV_ROOT.equals(priv)) {
             rootBadge.setText("● ROOT");
             rootBadge.setTextColor(Color.parseColor("#7CFF9B"));
-            rootBadge.setBackground(cyberBox("#081C18", "#7CFF9B", 1, 14));
+            rootBadge.setBackground(cyberBox("#331A4D36", "#A7F3D0", 1, 20));
         } else if (RootShell.PRIV_ADB.equals(priv)) {
             rootBadge.setText("● IN-APP ADB");
             rootBadge.setTextColor(Color.parseColor("#7CFF9B"));
-            rootBadge.setBackground(cyberBox("#091B2E", "#7CFF9B", 1, 14));
+            rootBadge.setBackground(cyberBox("#33164A44", "#99A7F3D0", 1, 20));
         } else {
             rootBadge.setText("● NO PRIV");
             rootBadge.setTextColor(Color.parseColor("#FF3366"));
-            rootBadge.setBackground(cyberBox("#220A14", "#FF3366", 1, 14));
+            rootBadge.setBackground(cyberBox("#334A1A22", "#AAFB7185", 1, 20));
         }
     }
 
     private void buildCyberpunkHud() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.parseColor("#07110D"));
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{Color.parseColor("#0B1F18"), Color.parseColor("#07110D"), Color.parseColor("#050D0A")});
+        root.setBackground(bg);
         int pad = dp(14);
         root.setPadding(pad, dp(10), pad, pad);
 
@@ -159,7 +161,7 @@ public class MainActivity extends Activity {
         rootBadge.setTextSize(10.5f);
         rootBadge.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         rootBadge.setPadding(dp(10), dp(5), dp(10), dp(5));
-        rootBadge.setBackground(cyberBox("#10241B", "#2F6B56", 1, 14));
+        rootBadge.setBackground(cyberBox("#1A1C3A2E", "#66CFFAE3", 1, 22));
         header.addView(rootBadge);
 
         Button settingsBtn = new Button(this);
@@ -168,7 +170,7 @@ public class MainActivity extends Activity {
         settingsBtn.setTextSize(10.5f);
         settingsBtn.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
         settingsBtn.setPadding(dp(12), 0, dp(12), 0);
-        settingsBtn.setBackground(cyberBox("#10241B", "#7CFF9B", 1, 14));
+        settingsBtn.setBackground(cyberBox("#1A1C3A2E", "#88CFFAE3", 1, 22));
         LinearLayout.LayoutParams cfgLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(34));
         cfgLp.leftMargin = dp(8);
         settingsBtn.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
@@ -270,7 +272,7 @@ public class MainActivity extends Activity {
 
         // Chat Bubble Feed
         logScroll = new ScrollView(this);
-        logScroll.setBackground(cyberBox("#091020", "#1B2E4B", 1, 16));
+        logScroll.setBackground(cyberBox("#1414271F", "#44A7F3D0", 1, 22));
         logScroll.setPadding(dp(10), dp(10), dp(10), dp(10));
         logScroll.setVerticalScrollBarEnabled(false);
         LinearLayout.LayoutParams logLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
@@ -295,13 +297,13 @@ public class MainActivity extends Activity {
         LinearLayout inputBar = new LinearLayout(this);
         inputBar.setOrientation(LinearLayout.HORIZONTAL);
         inputBar.setGravity(Gravity.CENTER_VERTICAL);
-        inputBar.setBackground(cyberBox("#10241B", "#2F6B56", 1, 24));
+        inputBar.setBackground(cyberBox("#181A332A", "#55A7F3D0", 1, 26));
         inputBar.setPadding(dp(14), dp(5), dp(6), dp(5));
         LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         barLp.topMargin = dp(10);
 
         inputBox = new EditText(this);
-        inputBox.setHint("Ask PapyJARVIS-Al-Android anything...");
+        inputBox.setHint("Whisper to the bio-core...");
         inputBox.setHintTextColor(Color.parseColor("#6B9A86"));
         inputBox.setTextColor(Color.parseColor("#ECFDF5"));
         inputBox.setTextSize(14f);
@@ -326,7 +328,7 @@ public class MainActivity extends Activity {
         micBtn.setTextColor(Color.parseColor("#07110D"));
         micBtn.setTextSize(11f);
         micBtn.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
-        micBtn.setBackground(cyberBox("#7CFF9B", "#7CFF9B", 1, 18));
+        micBtn.setBackground(cyberBox("#997CFF9B", "#CCECFDF5", 1, 22));
         micBtn.setPadding(0, 0, 0, 0);
         LinearLayout.LayoutParams micLp = new LinearLayout.LayoutParams(dp(48), dp(36));
         micLp.rightMargin = dp(6);
@@ -337,7 +339,7 @@ public class MainActivity extends Activity {
         sendBtn.setText("➤");
         sendBtn.setTextColor(Color.parseColor("#7CFF9B"));
         sendBtn.setTextSize(15f);
-        sendBtn.setBackground(cyberBox("#123126", "#7CFF9B", 1, 18));
+        sendBtn.setBackground(cyberBox("#22245A40", "#99CFFAE3", 1, 22));
         sendBtn.setPadding(0, 0, 0, 0);
         LinearLayout.LayoutParams sendLp = new LinearLayout.LayoutParams(dp(44), dp(36));
         sendBtn.setOnClickListener(v -> sendFromInput());
@@ -384,7 +386,7 @@ public class MainActivity extends Activity {
         b.setTextColor(Color.parseColor("#A7F3D0"));
         b.setTextSize(10.5f);
         b.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
-        b.setBackground(cyberBox("#10241B", "#2F6B56", 1, 16));
+        b.setBackground(cyberBox("#1A1E3D30", "#88CFFAE3", 1, 22));
         b.setPadding(dp(12), 0, dp(12), 0);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(32));
         lp.rightMargin = dp(6);
@@ -681,13 +683,13 @@ public class MainActivity extends Activity {
         bubble.setPadding(dp(12), dp(8), dp(12), dp(8));
 
         if (isUser) {
-            bubble.setBackground(cyberBox("#0E2A47", "#7CFF9B", 1, 14));
+            bubble.setBackground(cyberBox("#2E1E6B4A", "#99A7F3D0", 1, 20));
         } else if (isCode) {
-            bubble.setBackground(cyberBox("#060A14", "#7CFF9B", 1, 10));
+            bubble.setBackground(cyberBox("#14121F1A", "#557CFF9B", 1, 18));
         } else if ("AGENT".equals(tag)) {
-            bubble.setBackground(cyberBox("#181030", "#2DD4BF", 1, 12));
+            bubble.setBackground(cyberBox("#22303A14", "#77FDE68A", 1, 20));
         } else {
-            bubble.setBackground(cyberBox("#0D172B", "#2F6B56", 1, 14));
+            bubble.setBackground(cyberBox("#1C18382D", "#666BE7A8", 1, 20));
         }
 
         TextView head = new TextView(this);
