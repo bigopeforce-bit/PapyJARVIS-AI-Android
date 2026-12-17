@@ -439,4 +439,16 @@ public final class PapyJarvisPrefs {
     public static void setAndroDiveMcpEnabled(Context ctx, boolean enabled) {
         prefs(ctx).edit().putBoolean("androdive_mcp", enabled).apply();
     }
+
+    // Last reversible action for "undo"
+    public static String getLastReversibleAction(Context ctx) { return prefs(ctx).getString("last_reversible_action", ""); }
+    public static void setLastReversibleAction(Context ctx, String v) { prefs(ctx).edit().putString("last_reversible_action", v == null ? "" : v).apply(); }
+
+    // Triggers
+    public static boolean isWifiRoutineEnabled(Context ctx) { return prefs(ctx).getBoolean("wifi_routine_enabled", false); }
+    public static void setWifiRoutineEnabled(Context ctx, boolean v) { prefs(ctx).edit().putBoolean("wifi_routine_enabled", v).apply(); }
+    public static boolean isBtRoutineEnabled(Context ctx) { return prefs(ctx).getBoolean("bt_routine_enabled", false); }
+    public static void setBtRoutineEnabled(Context ctx, boolean v) { prefs(ctx).edit().putBoolean("bt_routine_enabled", v).apply(); }
+    public static String getRoutineBt(Context ctx) { return prefs(ctx).getString("routine_bt", ""); }
+    public static void setRoutineBt(Context ctx, String v) { prefs(ctx).edit().putString("routine_bt", v == null ? "" : v.trim()).apply(); }
 }

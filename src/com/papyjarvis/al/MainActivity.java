@@ -250,6 +250,19 @@ public class MainActivity extends Activity {
         addChip(chipRow, "NIGHT", () -> runQuickAction("NIGHT ROUTINE"));
         addChip(chipRow, "DIAG", () -> showDiagnostics());
         addChip(chipRow, "LOG", () -> showActionLog());
+        addChip(chipRow, "UNDO", () -> submitCommand("undo"));
+        addChip(chipRow, "STOP", () -> {
+            Intent si = new Intent(this, PapyJarvisService.class);
+            si.setAction(PapyJarvisService.ACTION_STOP_AGENT);
+            startForegroundService(si);
+            appendLog("SYSTEM", "All agents/actions stopped.", "#FDE68A");
+        });
+        addChip(chipRow, "CONFIRM", () -> {
+            Intent ci = new Intent(this, PapyJarvisService.class);
+            ci.setAction(PapyJarvisService.ACTION_CONFIRM_DANGEROUS);
+            startForegroundService(ci);
+        });
+        addChip(chipRow, "REMIND", () -> submitCommand("remind me in 10 minutes to drink water"));
         addChip(chipRow, "CLEAR", () -> {
             chatContainer.removeAllViews();
             GeminiBrain.clearHistory();

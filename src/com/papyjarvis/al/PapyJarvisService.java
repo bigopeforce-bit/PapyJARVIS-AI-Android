@@ -49,6 +49,9 @@ public class PapyJarvisService extends Service {
     public static final String ACTION_SPEAK = "com.papyjarvis.al.ACTION_SPEAK";
     public static final String ACTION_PREVIEW_LOCAL = "com.papyjarvis.al.ACTION_PREVIEW_LOCAL";
     public static final String ACTION_RUN_AGENT = "com.papyjarvis.al.ACTION_RUN_AGENT";
+    public static final String ACTION_CONFIRM_DANGEROUS = "com.papyjarvis.al.ACTION_CONFIRM_DANGEROUS";
+    public static final String ACTION_CANCEL_DANGEROUS = "com.papyjarvis.al.ACTION_CANCEL_DANGEROUS";
+    public static final String ACTION_STOP_AGENT = "com.papyjarvis.al.ACTION_STOP_AGENT";
     public static final String ACTION_EVENT = "com.papyjarvis.al.EVENT";
     public static final String EXTRA_TEXT = "text";
     public static final String EXTRA_VOICE_NAME = "voice_name";
@@ -75,6 +78,8 @@ public class PapyJarvisService extends Service {
     private TextView agentBannerText;
     private final Runnable hidePillRunnable = this::hideStatusPill;
     private ToneGenerator toneGen;
+    private final java.util.List<String> pendingDangerCommands = new ArrayList<>();
+    private View dangerConfirmView;
 
     private void playWakeCue() {
         try {
@@ -144,6 +149,12 @@ public class PapyJarvisService extends Service {
         } else if (intent != null && ACTION_RUN_AGENT.equals(intent.getAction())) {
             String goal = intent.getStringExtra(EXTRA_TEXT);
             if (goal != null && !goal.isEmpty()) startAutonomousAgent(goal);
+        } else if (intent != null && ACTION_CONFIRM_DANGEROUS.equals(intent.getAction())) {
+            confirmDangerousCommands();
+        } else if (intent != null && ACTION_CANCEL_DANGEROUS.equals(intent.getAction())) {
+            cancelDangerousCommands();
+        } else if (intent != null && ACTION_STOP_AGENT.equals(intent.getAction())) {
+            stopAgentNow();
         } else {
             refreshState();
         }
@@ -438,6 +449,19 @@ public class PapyJarvisService extends Service {
     private void processCommandInBackground(String cmdText, boolean fromOverlay) {
         new Thread(() -> {
             PapyJarvisPrefs.appendActionLog(this, "CMD: " + cmdText);
+            String lowCmd = cmdText == null ? "" : cmdText.toLowerCase(Locale.ROOT).trim();
+            if (lowCmd.equals("confirm") || lowCmd.equals("approve") || lowCmd.contains("confirm command")) {
+                confirmDangerousCommands();
+                return;
+            }
+            if (lowCmd.equals("cancel") || lowCmd.equals("cancel command") || lowCmd.equals("no don't")) {
+                cancelDangerousCommands();
+                return;
+            }
+            if (lowCmd.contains("stop agent") || lowCmd.equals("stop") || lowCmd.contains("stop androdive")) {
+                stopAgentNow();
+                return;
+            }
             String langCmd = PapyJarvisPrefs.parseLanguageCommand(cmdText);
             if (langCmd != null) {
                 PapyJarvisPrefs.setUiLang(this, langCmd);
@@ -449,6 +473,7 @@ public class PapyJarvisService extends Service {
             }
             String offline = RootShell.tryOfflineCommand(this, cmdText);
             if (offline != null) {
+                PapyJarvisPrefs.setLastReversibleAction(this, cmdText);
                 emitEvent("PAPYJARVIS", offline);
                 mainHandler.post(() -> {
                     setOrbColor("#00F0FF");
@@ -482,7 +507,15 @@ public class PapyJarvisService extends Service {
                     }
                 }
             } else if (resp.requiresConfirm && !resp.commands.isEmpty()) {
-                fullReply.append("\n[Open PapyJARVIS-Al-Android HUD to confirm dangerous command]");
+                pendingDangerCommands.clear();
+                pendingDangerCommands.addAll(resp.commands);
+                PapyJarvisPrefs.appendActionLog(this, "PENDING CONFIRM: " + resp.commands);
+                fullReply.append("\n[Awaiting your confirmation: tap APPROVE on the overlay, say 'confirm', or use the HUD log.]");
+                mainHandler.post(() -> showDangerConfirmOverlay(resp.commands));
+            }
+            if (!pendingDangerCommands.isEmpty() && !resp.requiresConfirm) {
+                // stale pending cleared when a new normal command runs
+                pendingDangerCommands.clear();
             }
             String outMsg = fullReply.toString();
             emitEvent("PAPYJARVIS", outMsg);
@@ -494,6 +527,97 @@ public class PapyJarvisService extends Service {
             });
             if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(reply);
         }).start();
+    }
+
+    private void confirmDangerousCommands() {
+        if (pendingDangerCommands.isEmpty()) {
+            speak("Nothing awaiting confirmation, Sir.");
+            return;
+        }
+        java.util.List<String> cmds = new ArrayList<>(pendingDangerCommands);
+        pendingDangerCommands.clear();
+        hideDangerConfirmOverlay();
+        StringBuilder sb = new StringBuilder("Confirmed. Executing, Sir.");
+        for (String c : cmds) {
+            PapyJarvisPrefs.appendActionLog(this, "CONFIRMED EXEC: " + c);
+            RootShell.ExecResult r = RootShell.exec(c, 10000);
+            String out = r.combined();
+            if (!out.isEmpty()) sb.append("\n").append(out);
+        }
+        emitEvent("PAPYJARVIS", sb.toString());
+        mainHandler.post(() -> {
+            setOrbColor("#00F0FF");
+            showStatusPill(sb.toString(), "#7CFF9B", 7000);
+        });
+        if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak("Done, Sir.");
+    }
+
+    private void cancelDangerousCommands() {
+        if (pendingDangerCommands.isEmpty()) return;
+        PapyJarvisPrefs.appendActionLog(this, "CANCELLED: " + pendingDangerCommands);
+        pendingDangerCommands.clear();
+        hideDangerConfirmOverlay();
+        showStatusPill("Cancelled, Sir.", "#FFB020", 3000);
+        speak("Cancelled, Sir.");
+    }
+
+    private void stopAgentNow() {
+        ScreenAgent.stop();
+        PapyJarvisPrefs.appendActionLog(this, "STOP requested");
+        showStatusPill("Stopped, Sir.", "#FFB020", 3000);
+    }
+
+    private void hideDangerConfirmOverlay() {
+        mainHandler.post(() -> {
+            if (dangerConfirmView != null && windowManager != null) {
+                try { windowManager.removeView(dangerConfirmView); } catch (Throwable ignored) {}
+                dangerConfirmView = null;
+            }
+        });
+    }
+
+    private void showDangerConfirmOverlay(java.util.List<String> cmds) {
+        if (windowManager == null || !android.provider.Settings.canDrawOverlays(this)) return;
+        hideDangerConfirmOverlay();
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor("#F2161E2A"));
+        bg.setStroke(dp(2), Color.parseColor("#FFB020"));
+        bg.setCornerRadius(dp(16));
+        box.setBackground(bg);
+        TextView t = new TextView(this);
+        t.setText("CONFIRM ACTION?\n" + String.join("\n", cmds));
+        t.setTextColor(Color.parseColor("#FDE68A"));
+        t.setTextSize(11f);
+        t.setTypeface(Typeface.MONOSPACE);
+        t.setPadding(dp(14), dp(10), dp(14), dp(8));
+        box.addView(t);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        Button yes = new Button(this); yes.setText("APPROVE");
+        yes.setTextColor(Color.parseColor("#07110D"));
+        yes.setBackground(new GradientDrawable()); ((GradientDrawable)yes.getBackground()).setColor(Color.parseColor("#7CFF9B"));
+        ((GradientDrawable)yes.getBackground()).setCornerRadius(dp(12));
+        yes.setOnClickListener(v -> confirmDangerousCommands());
+        Button no = new Button(this); no.setText("CANCEL");
+        no.setTextColor(Color.parseColor("#FECACA"));
+        GradientDrawable ng = new GradientDrawable(); ng.setColor(Color.parseColor("#7F1D1D")); ng.setCornerRadius(dp(12));
+        no.setBackground(ng);
+        no.setOnClickListener(v -> cancelDangerousCommands());
+        row.addView(yes); row.addView(no);
+        box.addView(row);
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+            PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        lp.y = dp(110);
+        try {
+            windowManager.addView(box, lp);
+            dangerConfirmView = box;
+        } catch (Throwable ignored) {}
     }
 
     private void startAutonomousAgent(String goal) {

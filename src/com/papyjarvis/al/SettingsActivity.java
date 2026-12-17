@@ -36,7 +36,8 @@ public class SettingsActivity extends Activity {
     private static final int REQ_MIC = 102;
     private RadioButton rbWakeFastField, rbWakeSpeechField;
     private Switch wakeHapticField, wakeBeepField;
-    private EditText quickActionsEtField, routineMorningEtField, routineNightEtField, routineWifiEtField;
+    private EditText quickActionsEtField, routineMorningEtField, routineNightEtField, routineWifiEtField, routineBtEtField;
+    private Switch wifiRoutineSwField, btRoutineSwField;
 
     private EditText apiKeyEt, modelEt, callNameEt, pinEt, phraseEt, customUrlEt, wakeWordEt, uiLangEt;
     private RadioGroup voiceGroup, engineGroup, pitchGroup, langGroup, wakeGroup, doubleTapGroup, execGroup;
@@ -237,6 +238,9 @@ public class SettingsActivity extends Activity {
         routineNightEtField = addField(cRel, "Night Routine", PapyJarvisPrefs.getRoutineNight(this), false);
         addSubLabel(cRel, "Wi-Fi Connected Routine (optional command)");
         routineWifiEtField = addField(cRel, "Wi-Fi Routine", PapyJarvisPrefs.getRoutineWifi(this), false);
+        wifiRoutineSwField = addSwitch(cRel, "Run Wi-Fi routine when Wi-Fi connects", PapyJarvisPrefs.isWifiRoutineEnabled(this));
+        btRoutineSwField = addSwitch(cRel, "Run Bluetooth routine when Bluetooth turns on", PapyJarvisPrefs.isBtRoutineEnabled(this));
+        routineBtEtField = addField(cRel, "Bluetooth Routine", PapyJarvisPrefs.getRoutineBt(this), false);
 
         Button diagBtn = makeActionBtn("RUN DIAGNOSTICS / HEALTH CHECK", glassTheme ? "#2A16352B" : "#10241B", "#7CFF9B", "#A7F3D0");
         diagBtn.setOnClickListener(v -> showDiagnosticsDialog());
@@ -698,6 +702,9 @@ public class SettingsActivity extends Activity {
         PapyJarvisPrefs.setRoutineMorning(this, routineMorningEtField.getText().toString());
         PapyJarvisPrefs.setRoutineNight(this, routineNightEtField.getText().toString());
         PapyJarvisPrefs.setRoutineWifi(this, routineWifiEtField.getText().toString());
+        PapyJarvisPrefs.setWifiRoutineEnabled(this, wifiRoutineSwField.isChecked());
+        PapyJarvisPrefs.setBtRoutineEnabled(this, btRoutineSwField.isChecked());
+        PapyJarvisPrefs.setRoutineBt(this, routineBtEtField.getText().toString());
 
         if (orbSwitch.isChecked() && !Settings.canDrawOverlays(this)) {
             startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));

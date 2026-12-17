@@ -279,6 +279,44 @@ public final class RootShell {
         if (wifiRoutine != null && !wifiRoutine.trim().isEmpty() && (lower.contains("wifi connected routine") || lower.contains("run wifi routine"))) {
             return "Running Wi-Fi routine: " + wifiRoutine;
         }
+
+        if (lower.contains("undo") || lower.contains("revert that") || lower.contains("undo last")) {
+            String last = PapyJarvisPrefs.getLastReversibleAction(ctx);
+            if (last == null || last.isEmpty()) return "Nothing to undo, Sir.";
+            String inverse = inverseOf(last);
+            if (inverse == null) return "Last action (" + last + ") cannot be undone safely, Sir.";
+            String res = exec(inverse, 4000).combined();
+            PapyJarvisPrefs.setLastReversibleAction(ctx, "");
+            PapyJarvisPrefs.appendActionLog(ctx, "UNDO: " + last + " -> " + inverse);
+            return "Undone: " + last + ". " + res;
+        }
+
+        java.util.regex.Matcher rm = java.util.regex.Pattern.compile("remind me(?: in)? (\\d+) (minute|minutes|min|hour|hours|hr) to (.+)").matcher(lower);
+        if (rm.find()) {
+            int n = 0;
+            try { n = Integer.parseInt(rm.group(1)); } catch (Throwable ignored) {}
+            String unit = rm.group(2);
+            String msg = rm.group(3).trim();
+            int minutes = unit.startsWith("h") || unit.startsWith("hr") ? n * 60 : n;
+            ReminderReceiver.schedule(ctx, msg, minutes);
+            PapyJarvisPrefs.appendActionLog(ctx, "REMINDER: " + msg + " in " + minutes + " min");
+            return "Reminder set for " + minutes + " minutes: " + msg;
+        }
+        return null;
+    }
+
+    private static String inverseOf(String action) {
+        if (action == null) return null;
+        String a = action.toLowerCase(Locale.ROOT);
+        if (a.contains("wifi on") || a.contains("enable wifi")) return "svc wifi disable";
+        if (a.contains("wifi off") || a.contains("disable wifi")) return "svc wifi enable";
+        if (a.contains("torch on") || a.contains("flashlight on")) return "input keyevent 79";
+        if (a.contains("torch off") || a.contains("flashlight off")) return "input keyevent 79";
+        return null;
+    }
+
+    public static String recordReversible(Context ctx, String userText, String shellCommand) {
+        PapyJarvisPrefs.setLastReversibleAction(ctx, userText);
         return null;
     }
 
