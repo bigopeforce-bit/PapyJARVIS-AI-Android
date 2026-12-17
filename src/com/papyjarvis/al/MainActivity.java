@@ -549,6 +549,19 @@ public class MainActivity extends Activity {
                 if (offline == null) offline = Briefings.handleCommand(this, text);
                 if (offline == null) offline = AppLock.handleCommand(this, text);
                 if (offline == null) offline = VoiceSettingsParser.handleCommand(this, text);
+            if (offline == null) offline = ClipboardBridge.handleCommand(this, text);
+            if (offline == null) offline = TimerReminder.handleCommand(this, text);
+            if (offline == null) offline = QuickTemplates.handleCommand(this, text);
+            if (offline == null) offline = Diagnostics.handleCommand(this, text);
+            if (offline == null) offline = ShellCraft.handleCommand(this, text);
+            if (offline == null) offline = ScreenDump.handleCommand(this, text);
+            if (offline == null) offline = Scenes.handleCommand(this, text);
+            if (offline == null) offline = NightlySummary.handleCommand(this, text);
+            if (offline == null) offline = DataExport.handleCommand(this, text);
+            if (offline == null) offline = OpenByVoice.handleCommand(this, text);
+            if (offline == null) offline = ScreenshotBridge.handleCommand(this, text);
+            if (offline == null) offline = WeatherTrigger.handleCommand(this, text);
+            if (offline == null) offline = DeviceActions.handleCommand(this, text);
             }
             if (offline != null) {
                 if (offline.startsWith("OPEN_URL:")) {

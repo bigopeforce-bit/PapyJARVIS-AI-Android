@@ -577,6 +577,19 @@ public class PapyJarvisService extends Service {
             if (offline == null) offline = Briefings.handleCommand(this, cmdText);
             if (offline == null) offline = AppLock.handleCommand(this, cmdText);
             if (offline == null) offline = VoiceSettingsParser.handleCommand(this, cmdText);
+            if (offline == null) offline = ClipboardBridge.handleCommand(this, cmdText);
+            if (offline == null) offline = TimerReminder.handleCommand(this, cmdText);
+            if (offline == null) offline = QuickTemplates.handleCommand(this, cmdText);
+            if (offline == null) offline = Diagnostics.handleCommand(this, cmdText);
+            if (offline == null) offline = ShellCraft.handleCommand(this, cmdText);
+            if (offline == null) offline = ScreenDump.handleCommand(this, cmdText);
+            if (offline == null) offline = Scenes.handleCommand(this, cmdText);
+            if (offline == null) offline = NightlySummary.handleCommand(this, cmdText);
+            if (offline == null) offline = DataExport.handleCommand(this, cmdText);
+            if (offline == null) offline = OpenByVoice.handleCommand(this, cmdText);
+            if (offline == null) offline = ScreenshotBridge.handleCommand(this, cmdText);
+            if (offline == null) offline = WeatherTrigger.handleCommand(this, cmdText);
+            if (offline == null) offline = DeviceActions.handleCommand(this, cmdText);
             if (offline != null) {
                 String handled = offline;
                 if (handled.startsWith("OPEN_URL:")) {
@@ -751,6 +764,32 @@ public class PapyJarvisService extends Service {
                     setOrbColor("#7CFF9B");
                     showStatusPill("Papy: " + briefing, "#7CFF9B", 9000);
                     if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(briefing);
+                });
+            }
+            String timer = TimerReminder.check(this);
+            if (timer != null && !timer.isEmpty()) {
+                PapyJarvisPrefs.appendActionLog(this, "TIMER: " + timer);
+                mainHandler.post(() -> {
+                    setOrbColor("#F59E0B");
+                    showStatusPill("Papy: " + timer, "#F59E0B", 9000);
+                    if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(timer);
+                });
+            }
+            String weather = WeatherTrigger.check(this);
+            if (weather != null && !weather.isEmpty()) {
+                PapyJarvisPrefs.appendActionLog(this, "WEATHER: " + weather);
+                mainHandler.post(() -> {
+                    setOrbColor("#38BDF8");
+                    showStatusPill("Papy: " + weather, "#38BDF8", 9000);
+                    if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(weather);
+                });
+            }
+            String batt = DeviceActions.checkBattery(this);
+            if (batt != null && !batt.isEmpty()) {
+                PapyJarvisPrefs.appendActionLog(this, "BATTERY: " + batt);
+                mainHandler.post(() -> {
+                    showStatusPill("Papy: " + batt, "#FFB020", 7000);
+                    if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(batt);
                 });
             }
         } catch (Throwable ignored) {}

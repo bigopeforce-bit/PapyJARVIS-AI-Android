@@ -348,6 +348,11 @@ public class NotificationBridge extends NotificationListenerService {
         }
     }
 
+    /** Snapshot of the recent notification records (for other modules/tools). */
+    public static List<Record> getRecent() {
+        synchronized (recent) { return new ArrayList<Record>(recent); }
+    }
+
     public static void clear(Context ctx) {
         try {
             synchronized (recent) { recent.clear(); }
