@@ -829,7 +829,7 @@ public class SettingsActivity extends Activity {
 
     private void refreshProviderUi() {
         String[] providers = {
-            PapyJarvisPrefs.AI_FREE, PapyJarvisPrefs.AI_GEMINI, PapyJarvisPrefs.AI_OPENAI,
+            PapyJarvisPrefs.AI_FREE, PapyJarvisPrefs.AI_KILO_FREE, PapyJarvisPrefs.AI_GEMINI, PapyJarvisPrefs.AI_OPENAI,
             PapyJarvisPrefs.AI_CLAUDE, PapyJarvisPrefs.AI_GROK, PapyJarvisPrefs.AI_DEEPSEEK,
             PapyJarvisPrefs.AI_QWEN, PapyJarvisPrefs.AI_GROQ, PapyJarvisPrefs.AI_OPENROUTER,
             PapyJarvisPrefs.AI_CUSTOM
@@ -858,9 +858,12 @@ public class SettingsActivity extends Activity {
             providerRow.addView(chip, lp);
         }
 
-        boolean isFree = PapyJarvisPrefs.AI_FREE.equals(selectedProvider);
+        boolean isFree = PapyJarvisPrefs.isNoKeyProvider(selectedProvider);
         boolean isCustom = PapyJarvisPrefs.AI_CUSTOM.equals(selectedProvider);
-        apiKeyLabelTv.setText(isFree ? "API Key (Free Unlimited — No Key Needed)" : PapyJarvisPrefs.getProviderLabel(selectedProvider) + " API Key");
+        String freeLabel = PapyJarvisPrefs.AI_KILO_FREE.equals(selectedProvider)
+            ? "API Key (Kilo Auto Free — No Sign Up, No Key Needed)"
+            : "API Key (Free Unlimited — No Key Needed)";
+        apiKeyLabelTv.setText(isFree ? freeLabel : PapyJarvisPrefs.getProviderLabel(selectedProvider) + " API Key");
         apiKeyLabelTv.setVisibility(isFree ? View.GONE : View.VISIBLE);
         apiKeyEt.setVisibility(isFree ? View.GONE : View.VISIBLE);
         customUrlLabelTv.setVisibility(isCustom ? View.VISIBLE : View.GONE);
@@ -889,6 +892,7 @@ public class SettingsActivity extends Activity {
         if (PapyJarvisPrefs.AI_GROQ.equals(p)) return new String[] {"llama-3.3-70b-versatile", "deepseek-r1-distill-llama-70b"};
         if (PapyJarvisPrefs.AI_OPENROUTER.equals(p)) return new String[] {"deepseek/deepseek-chat-v3-0324:free", "qwen/qwen3-235b-a22b:free", "meta-llama/llama-3.3-70b-instruct:free"};
         if (PapyJarvisPrefs.AI_CUSTOM.equals(p)) return new String[] {"llama3.2", "qwen2.5", "deepseek-r1"};
+        if (PapyJarvisPrefs.AI_KILO_FREE.equals(p)) return new String[] {"kilo-auto/free", "kilo-auto/small"};
         return new String[] {"openai", "deepseek", "qwen", "llama"};
     }
 

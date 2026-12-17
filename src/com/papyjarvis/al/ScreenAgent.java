@@ -46,7 +46,7 @@ public final class ScreenAgent {
         cancelRequested = false;
         new Thread(() -> {
             String provider = PapyJarvisPrefs.getAiProvider(ctx);
-            if (!PapyJarvisPrefs.AI_FREE.equals(provider) && PapyJarvisPrefs.getProviderApiKey(ctx, provider).isEmpty() && !PapyJarvisPrefs.isAutoFallbackFree(ctx)) {
+            if (!PapyJarvisPrefs.isNoKeyProvider(provider) && PapyJarvisPrefs.getProviderApiKey(ctx, provider).isEmpty() && !PapyJarvisPrefs.isAutoFallbackFree(ctx)) {
                 listener.onFinished("AI API Key is not set, Sir. Enable Free AI or enter a key in Settings.");
                 return;
             }

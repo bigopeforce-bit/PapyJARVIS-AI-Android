@@ -90,7 +90,7 @@ public final class GeminiBrain {
         String apiKey = PapyJarvisPrefs.getProviderApiKey(ctx, provider);
         String model = PapyJarvisPrefs.getProviderModel(ctx, provider);
 
-        if (!PapyJarvisPrefs.AI_FREE.equals(provider) && apiKey.isEmpty()) {
+        if (!PapyJarvisPrefs.isNoKeyProvider(provider) && apiKey.isEmpty()) {
             if (PapyJarvisPrefs.isAutoFallbackFree(ctx)) {
                 provider = PapyJarvisPrefs.AI_FREE;
                 model = PapyJarvisPrefs.getProviderModel(ctx, PapyJarvisPrefs.AI_FREE);
@@ -120,7 +120,7 @@ public final class GeminiBrain {
                 err = ex.getMessage();
             }
 
-            if (text == null && !PapyJarvisPrefs.AI_FREE.equals(provider) && PapyJarvisPrefs.isAutoFallbackFree(ctx)) {
+            if (text == null && !PapyJarvisPrefs.isNoKeyProvider(provider) && PapyJarvisPrefs.isAutoFallbackFree(ctx)) {
                 try {
                     String freeModel = PapyJarvisPrefs.getProviderModel(ctx, PapyJarvisPrefs.AI_FREE);
                     text = callProvider(ctx, PapyJarvisPrefs.AI_FREE, "", freeModel, "", history);
@@ -143,11 +143,13 @@ public final class GeminiBrain {
     public static String testConnection(Context ctx, String provider, String apiKey, String model, String customUrl) {
         try {
             List<ChatTurn> probe = new ArrayList<>();
-            probe.add(new ChatTurn("user", "Reply with JSON: {\"mode\":\"direct\",\"reply\":\"Neural link verified, Sir.\",\"commands\":[],\"requires_confirm\":false}"));
+            probe.add(new ChatTurn("user", "Hi"));
             String out = callProvider(ctx, provider, apiKey, model, customUrl, probe);
             return "OK: " + (out.length() > 140 ? out.substring(0, 140) + "..." : out);
         } catch (Exception e) {
-            return "ERR: " + e.getMessage();
+            String ep = "";
+            try { ep = resolveOpenAiEndpoint(provider, customUrl); } catch (Throwable ignored) {}
+            return "ERR[" + ep + "]: " + e.getMessage();
         }
     }
 
@@ -172,6 +174,7 @@ public final class GeminiBrain {
 
     private static String resolveOpenAiEndpoint(String provider, String customUrl) {
         if (PapyJarvisPrefs.AI_FREE.equals(provider)) return "https://text.pollinations.ai/openai/v1/chat/completions";
+        if (PapyJarvisPrefs.AI_KILO_FREE.equals(provider)) return "https://api.kilo.ai/api/openrouter/v1/chat/completions";
         if (PapyJarvisPrefs.AI_OPENAI.equals(provider)) return "https://api.openai.com/v1/chat/completions";
         if (PapyJarvisPrefs.AI_GROK.equals(provider)) return "https://api.x.ai/v1/chat/completions";
         if (PapyJarvisPrefs.AI_DEEPSEEK.equals(provider)) return "https://api.deepseek.com/v1/chat/completions";
@@ -260,27 +263,57 @@ public final class GeminiBrain {
     }
 
     private static String callOpenAiCompatible(String provider, String endpoint, String apiKey, String model, List<ChatTurn> turns, String systemPrompt) throws Exception {
-        JSONObject payload = new JSONObject();
-        payload.put("model", (model == null || model.isEmpty()) ? "openai" : model);
-        payload.put("temperature", 0.4);
-        JSONArray msgs = new JSONArray();
-        // Some OpenAI-compatible endpoints (e.g. pollinations free tier) reject
-        // "system" role messages and very long payloads, so no system prompt
-        // is sent for these providers.
-        for (ChatTurn h : turns) {
-            msgs.put(new JSONObject().put("role", h.role).put("content", h.text));
+        String m = (model == null || model.isEmpty()) ? "ovh-reasoning" : model.trim();
+        if (PapyJarvisPrefs.AI_FREE.equals(provider)) {
+            String ml = m.toLowerCase(java.util.Locale.ROOT);
+            if (ml.equals("openai") || ml.equals("openai-fast") || ml.equals("gpt-oss-20b") || ml.equals("gpt-oss")) m = "ovh-reasoning";
         }
-        payload.put("messages", msgs);
+        if (PapyJarvisPrefs.AI_KILO_FREE.equals(provider)) {
+            if (m.isEmpty()) m = "kilo-auto/free";
+        }
 
-        HttpResult res = postJson(endpoint, payload.toString(), apiKey, provider);
-        if (res.code >= 200 && res.code < 300) {
-            JSONObject json = new JSONObject(res.body);
-            return json.getJSONArray("choices")
-                .getJSONObject(0)
-                .getJSONObject("message")
-                .getString("content");
+        String[] candidates;
+        if (PapyJarvisPrefs.AI_FREE.equals(provider)) {
+            candidates = new String[] {m, "ovh-reasoning", "gpt-oss"};
+        } else if (PapyJarvisPrefs.AI_KILO_FREE.equals(provider)) {
+            candidates = new String[] {m, "kilo-auto/free"};
+        } else {
+            candidates = new String[] {m};
         }
-        throw new Exception(PapyJarvisPrefs.getProviderLabel(provider) + " (" + res.code + "): " + res.body);
+
+        Exception last = null;
+        for (String cand : candidates) {
+            if (cand == null || cand.isEmpty()) continue;
+            try {
+                JSONObject payload = new JSONObject();
+                payload.put("model", cand);
+                // Do not send temperature: some free endpoints reject it.
+                JSONArray msgs = new JSONArray();
+                // Some OpenAI-compatible endpoints (e.g. pollinations free tier) reject
+                // "system" role messages and very long payloads, so no system prompt
+                // is sent for these providers.
+                for (ChatTurn h : turns) {
+                    msgs.put(new JSONObject().put("role", h.role).put("content", h.text));
+                }
+                payload.put("messages", msgs);
+
+                HttpResult res = postJson(endpoint, payload.toString(), apiKey, provider);
+                if (res.code >= 200 && res.code < 300) {
+                    JSONObject json = new JSONObject(res.body);
+                    return json.getJSONArray("choices")
+                        .getJSONObject(0)
+                        .getJSONObject("message")
+                        .getString("content");
+                }
+                last = new Exception(PapyJarvisPrefs.getProviderLabel(provider) + " (" + res.code + "): " + res.body);
+                // For non-model errors (rate limit/auth/server), don't spin through models.
+                if (res.code != 400) break;
+            } catch (Exception e) {
+                last = e;
+                if (!(e.getMessage() != null && e.getMessage().contains("(400)"))) break;
+            }
+        }
+        throw last != null ? last : new Exception("Unknown AI error");
     }
 
     private static final class HttpResult {

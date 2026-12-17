@@ -23,6 +23,7 @@ public final class PapyJarvisPrefs {
     public static final String EXEC_MODE_ADB = "ADB";
 
     public static final String AI_FREE = "FREE";
+    public static final String AI_KILO_FREE = "KILO_FREE";
     public static final String AI_GEMINI = "GEMINI";
     public static final String AI_OPENAI = "OPENAI";
     public static final String AI_CLAUDE = "CLAUDE";
@@ -247,7 +248,7 @@ public final class PapyJarvisPrefs {
     public static String getAiProvider(Context ctx) {
         String p = prefs(ctx).getString("ai_provider", null);
         if (p == null) return AI_FREE;
-        if (AI_FREE.equals(p)) return AI_FREE;
+        if (isNoKeyProvider(p)) return p;
         // Permanent free AI: if the stored provider has no API key, fall back to FREE.
         String key = AI_GEMINI.equals(p) ? getApiKey(ctx) : prefs(ctx).getString("api_key_" + p, "");
         if (key == null || key.isEmpty()) return AI_FREE;
@@ -258,8 +259,13 @@ public final class PapyJarvisPrefs {
         prefs(ctx).edit().putString("ai_provider", provider == null ? AI_FREE : provider).apply();
     }
 
+    public static boolean isNoKeyProvider(String provider) {
+        return AI_FREE.equals(provider) || AI_KILO_FREE.equals(provider);
+    }
+
     public static String getDefaultModelForProvider(String provider) {
-        if (AI_FREE.equals(provider)) return "openai";
+        if (AI_FREE.equals(provider)) return "ovh-reasoning";
+        if (AI_KILO_FREE.equals(provider)) return "kilo-auto/free";
         if (AI_GEMINI.equals(provider)) return "gemini-3.5-flash-lite";
         if (AI_OPENAI.equals(provider)) return "gpt-4o-mini";
         if (AI_CLAUDE.equals(provider)) return "claude-3-7-sonnet-latest";
@@ -274,7 +280,7 @@ public final class PapyJarvisPrefs {
 
     public static String getProviderApiKey(Context ctx, String provider) {
         if (AI_GEMINI.equals(provider)) return getApiKey(ctx);
-        if (AI_FREE.equals(provider)) return "";
+        if (isNoKeyProvider(provider)) return "";
         return prefs(ctx).getString("api_key_" + provider, "");
     }
 
@@ -289,7 +295,15 @@ public final class PapyJarvisPrefs {
     public static String getProviderModel(Context ctx, String provider) {
         if (AI_GEMINI.equals(provider)) return getModel(ctx);
         String m = prefs(ctx).getString("model_" + provider, "");
-        return m.isEmpty() ? getDefaultModelForProvider(provider) : m;
+        if (m.isEmpty()) m = getDefaultModelForProvider(provider);
+        // Pollinations model aliases can be unstable; normalize to a working one.
+        if (AI_FREE.equals(provider)) {
+            String ml = m.trim().toLowerCase(java.util.Locale.ROOT);
+            if (ml.equals("openai") || ml.equals("openai-fast") || ml.equals("gpt-oss-20b") || ml.equals("gpt-oss")) {
+                m = "ovh-reasoning";
+            }
+        }
+        return m;
     }
 
     public static void setProviderModel(Context ctx, String provider, String model) {
@@ -327,6 +341,7 @@ public final class PapyJarvisPrefs {
         if (AI_QWEN.equals(provider)) return "QWEN";
         if (AI_GROQ.equals(provider)) return "GROQ";
         if (AI_OPENROUTER.equals(provider)) return "OPENROUTER";
+        if (AI_KILO_FREE.equals(provider)) return "KILO AUTO FREE";
         if (AI_CUSTOM.equals(provider)) return "CUSTOM AI";
         return "FREE AI";
     }

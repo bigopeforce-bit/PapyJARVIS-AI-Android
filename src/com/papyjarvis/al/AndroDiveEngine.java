@@ -175,7 +175,7 @@ public final class AndroDiveEngine {
             boolean overlay = Settings.canDrawOverlays(ctx);
             String provider = PapyJarvisPrefs.getAiProvider(ctx);
             String model = PapyJarvisPrefs.getProviderModel(ctx, provider);
-            boolean hasKey = PapyJarvisPrefs.AI_FREE.equals(provider) || !PapyJarvisPrefs.getProviderApiKey(ctx, provider).isEmpty();
+            boolean hasKey = PapyJarvisPrefs.isNoKeyProvider(provider) || !PapyJarvisPrefs.getProviderApiKey(ctx, provider).isEmpty();
 
             long tCap0 = System.currentTimeMillis();
             String cap = ScreenVision.captureScreenshotBase64(ctx);
@@ -239,7 +239,7 @@ public final class AndroDiveEngine {
         String provider = PapyJarvisPrefs.getAiProvider(ctx);
         String apiKey = PapyJarvisPrefs.getProviderApiKey(ctx, provider);
         String model = PapyJarvisPrefs.getProviderModel(ctx, provider);
-        if (!PapyJarvisPrefs.AI_FREE.equals(provider) && apiKey.isEmpty()) {
+        if (!PapyJarvisPrefs.isNoKeyProvider(provider) && apiKey.isEmpty()) {
             if (PapyJarvisPrefs.isAutoFallbackFree(ctx)) {
                 provider = PapyJarvisPrefs.AI_FREE;
                 model = PapyJarvisPrefs.getProviderModel(ctx, PapyJarvisPrefs.AI_FREE);
@@ -356,6 +356,7 @@ public final class AndroDiveEngine {
                 .put(userMsg));
 
         String ep = "https://text.pollinations.ai/openai/v1/chat/completions";
+        if (PapyJarvisPrefs.AI_KILO_FREE.equals(provider)) ep = "https://api.kilo.ai/api/openrouter/v1/chat/completions";
         if (PapyJarvisPrefs.AI_OPENAI.equals(provider)) ep = "https://api.openai.com/v1/chat/completions";
         else if (PapyJarvisPrefs.AI_GROK.equals(provider)) ep = "https://api.x.ai/v1/chat/completions";
         else if (PapyJarvisPrefs.AI_DEEPSEEK.equals(provider)) ep = "https://api.deepseek.com/v1/chat/completions";
