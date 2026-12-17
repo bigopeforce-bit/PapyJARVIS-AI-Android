@@ -144,7 +144,7 @@ public final class PapyJarvisPrefs {
     }
 
     public static String getWakeMode(Context ctx) {
-        return prefs(ctx).getString("wake_mode", WAKE_OFF);
+        return prefs(ctx).getString("wake_mode", WAKE_SCREEN_ON);
     }
 
     public static void setWakeMode(Context ctx, String mode) {
@@ -152,7 +152,7 @@ public final class PapyJarvisPrefs {
     }
 
     public static String getWakeWord(Context ctx) {
-        return prefs(ctx).getString("wake_word", "papyjarvis");
+        return prefs(ctx).getString("wake_word", "hey papy");
     }
 
     public static void setWakeWord(Context ctx, String word) {

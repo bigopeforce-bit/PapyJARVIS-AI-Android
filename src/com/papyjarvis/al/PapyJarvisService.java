@@ -296,7 +296,20 @@ public class PapyJarvisService extends Service {
         String lower = phrase.toLowerCase(Locale.ROOT).trim();
         if (awaitingCommandAfterWake) {
             awaitingCommandAfterWake = false;
-            processCommandInBackground(phrase, false);
+            String cmd = phrase == null ? "" : phrase.trim();
+            // if user just repeats wake word, keep waiting
+            String rem = extractAfterWakeWord(lower);
+            if (rem != null && rem.isEmpty()) {
+                awaitingCommandAfterWake = true;
+                speak("Yes, Sir.");
+                emitEvent("PAPYJARVIS", "Yes, Sir.");
+                showStatusPill("Yes, Sir.", "#7CFF9B", 2500);
+                scheduleNextListen(900);
+                return;
+            }
+            if (cmd.isEmpty()) { scheduleNextListen(500); return; }
+            emitEvent("USER", cmd);
+            processCommandInBackground(cmd, false);
             scheduleNextListen(1500);
             return;
         }
@@ -305,8 +318,10 @@ public class PapyJarvisService extends Service {
         if (remainder != null) {
             if (remainder.isEmpty()) {
                 awaitingCommandAfterWake = true;
-                speak("Yes, Sir?");
+                speak("Yes, Sir.");
                 emitEvent("WAKE", "Wake word detected");
+                emitEvent("PAPYJARVIS", "Yes, Sir.");
+                showStatusPill("Yes, Sir.", "#7CFF9B", 2500);
                 scheduleNextListen(900);
             } else {
                 emitEvent("USER", remainder);
@@ -314,23 +329,52 @@ public class PapyJarvisService extends Service {
                 scheduleNextListen(1500);
             }
         } else {
-            scheduleNextListen(400);
+            // no wake word; keep listening quietly
+            scheduleNextListen(350);
         }
     }
 
-    private String extractAfterWakeWord(String lower) {
-        String wake = serviceCtx != null ? PapyJarvisPrefs.getWakeWord(serviceCtx) : "papyjarvis";
-        String w = wake.toLowerCase(Locale.ROOT);
-        int idx = lower.indexOf(w);
-        if (idx >= 0) {
-            return lower.substring(idx + w.length()).replaceAll("^[,\\s]+", "").trim();
-        }
-        // legacy wake aliases (for backward compatibility)
-        String[] wakes = {"papyjarvis", "jervis", "hey papyjarvis", "ok papyjarvis"};
+    private String extractAfterWakeWord(String lowerRaw) {
+        String lower = lowerRaw.toLowerCase(Locale.ROOT)
+            .replaceAll("[^a-z0-9\\s]", " ")
+            .replaceAll("\\s+", " ")
+            .trim();
+        String wake = PapyJarvisPrefs.getWakeWord(this);
+        String w = wake.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9\\s]", " ").replaceAll("\\s+", " ").trim();
+
+        java.util.ArrayList<String> wakes = new java.util.ArrayList<String>();
+        if (!w.isEmpty()) wakes.add(w);
+        // common aliases / speech-recognition variants
+        wakes.add("hey papy");
+        wakes.add("ok papy");
+        wakes.add("hi papy");
+        wakes.add("papy jarvis");
+        wakes.add("papyjarvis");
+        wakes.add("papy al");
+        wakes.add("hey papy jarvis");
+        wakes.add("hey papyjarvis");
+        wakes.add("ok papyjarvis");
+        wakes.add("hey papi");
+        wakes.add("hey pappy");
+        wakes.add("ok papi");
+        wakes.add("papi");
+        wakes.add("pappy");
+        wakes.add("papy");
+        wakes.add("jarvis");
+        wakes.add("jervis");
+
+        // prefer longest match first to avoid stripping just "papy" from "hey papy ..."
+        java.util.Collections.sort(wakes, (a,b) -> Integer.compare(b.length(), a.length()));
+
         for (String x : wakes) {
+            if (x == null || x.isEmpty()) continue;
             int i = lower.indexOf(x);
             if (i >= 0) {
-                return lower.substring(i + x.length()).replaceAll("^[,\\s]+", "").trim();
+                // require word boundary-ish start (or start of string)
+                if (i > 0 && Character.isLetterOrDigit(lower.charAt(i - 1))) continue;
+                int end = i + x.length();
+                if (end < lower.length() && Character.isLetterOrDigit(lower.charAt(end))) continue;
+                return lower.substring(end).trim();
             }
         }
         return null;

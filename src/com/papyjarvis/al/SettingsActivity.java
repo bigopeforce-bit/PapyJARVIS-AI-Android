@@ -299,7 +299,7 @@ public class SettingsActivity extends Activity {
         addSubLabel(cOrb, "Wake Word (spoken phrase that wakes PapyJARVIS, e.g. papyjarvis)");
         wakeGroup = new RadioGroup(this);
         rbOff = makeRadio("Off (Manual Tap Only - Saves Battery)");
-        rbScreenOn = makeRadio("Screen-On Only");
+        rbScreenOn = makeRadio("Screen-On Only (say: Hey Papy)");
         rbAlwaysOn = makeRadio("Always-On (Locked & Unlocked)");
         wakeGroup.addView(rbOff);
         wakeGroup.addView(rbScreenOn);
