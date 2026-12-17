@@ -59,17 +59,52 @@ public final class SmartNotify {
                 String w = sp.getString("mute_word", "");
                 return w.isEmpty() ? "No mute word set, Sir." : "Mute word: " + w;
             }
+            if (lc.startsWith("add vip ")) {
+                String name = c.substring("add vip ".length()).trim().toLowerCase(Locale.ROOT);
+                if (name.isEmpty()) return "Who should I add as VIP, Sir?";
+                String cur = sp.getString("vips", "");
+                if ((","+cur+",").contains(","+name+",")) return name + " is already a VIP, Sir.";
+                sp.edit().putString("vips", cur.isEmpty()?name:(cur+","+name)).apply();
+                return name + " added to VIPs, Sir. I'll always announce their notifications.";
+            }
+            if (lc.startsWith("remove vip ")) {
+                String name = c.substring("remove vip ".length()).trim().toLowerCase(Locale.ROOT);
+                String cur = sp.getString("vips", "");
+                StringBuilder sb = new StringBuilder();
+                for (String v : cur.split(",")) { String t=v.trim(); if (t.isEmpty()||t.equals(name)) continue; if (sb.length()>0) sb.append(','); sb.append(t); }
+                sp.edit().putString("vips", sb.toString()).apply();
+                return name + " removed from VIPs, Sir.";
+            }
+            if (lc.equals("list vips") || lc.equals("show vips")) {
+                String cur = sp.getString("vips", "");
+                return (cur == null || cur.trim().isEmpty()) ? "No VIPs set, Sir." : "VIPs: " + cur;
+            }
             if (lc.startsWith("draft reply to ") || lc.equals("draft reply")) {
                 String who = lc.startsWith("draft reply to ") ? c.substring("draft reply to ".length()).trim() : "";
                 NotificationBridge.Record rec = findRecord(who);
                 if (rec == null) return "I couldn't find a recent message" + (who.isEmpty() ? "" : " from " + who) + ", Sir.";
-                String prompt = "Draft a short, polite reply to this message. Return only the reply text.\nFrom: " + rec.title + "\nMessage: " + rec.text;
+                String style = replyStyleFor(rec.pkg);
+                String prompt = "Draft a short reply to this message. Style: " + style + ". Return only the reply text.\nFrom: " + rec.title + "\nApp: " + rec.pkg + "\nMessage: " + rec.text;
                 GeminiBrain.BrainResponse br = GeminiBrain.ask(ctx, prompt);
                 String draft = (br != null && br.reply != null) ? br.reply.trim() : "";
                 if (draft.isEmpty()) draft = "Thanks for your message. I'll get back to you soon.";
                 draft = draft.replace("\"", "").trim();
                 sp.edit().putString("draft_reply", draft).putString("draft_who", rec.title).putLong("draft_ts", System.currentTimeMillis()).apply();
-                return "Draft reply for " + (rec.title.isEmpty() ? "them" : rec.title) + ": " + draft + "\nSay 'edit draft to ...', or 'confirm send drafted reply'.";
+                return "Draft reply for " + (rec.title.isEmpty() ? "them" : rec.title) + " (" + style + "): " + draft + "\nSay 'edit draft to ...', or 'confirm send drafted reply'.";
+            }
+            if (lc.startsWith("reply ") && (lc.contains("on my way") || lc.contains("yes") || lc.contains("no") || lc.contains("ok") || lc.contains("eta"))) {
+                // quick driving-dashboard reply: "reply on my way to <who>"
+                String text = c.substring("reply ".length()).trim();
+                String target = "";
+                java.util.regex.Matcher rm = java.util.regex.Pattern.compile("(?i)^(on my way|yes|no|ok|okay|i'm on my way|im on my way|eta \\d+.*?)(?: to (.+))?$").matcher(text);
+                if (rm.find()) {
+                    String msg = rm.group(1).trim();
+                    target = rm.group(2) != null ? rm.group(2).trim() : "";
+                    NotificationBridge.Record rec = findRecord(target);
+                    if (rec == null) return "I couldn't find a recent message" + (target.isEmpty()?"":" from "+target) + ", Sir.";
+                    sp.edit().putString("draft_reply", msg).putString("draft_who", rec.title).putLong("draft_ts", System.currentTimeMillis()).apply();
+                    return "Draft reply for " + (rec.title.isEmpty()?"them":rec.title) + ": " + msg + "\nSay 'confirm send drafted reply' to send.";
+                }
             }
             if (lc.startsWith("edit draft to ") || lc.startsWith("change draft to ") || lc.startsWith("set draft to ")) {
                 String d = c.substring(c.toLowerCase(Locale.ROOT).indexOf("draft to ") + "draft to ".length()).trim();
@@ -122,14 +157,18 @@ public final class SmartNotify {
         try {
             SharedPreferences sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
             if (!sp.getBoolean("auto_read", false)) return;
+            String pkg = r.pkg == null ? "" : r.pkg.toLowerCase(Locale.ROOT);
+            String titleLower = r.title == null ? "" : r.title.toLowerCase(Locale.ROOT);
+            String textLower = (r.text == null ? "" : r.text.toLowerCase(Locale.ROOT));
+            boolean vip = isVip(sp, titleLower, textLower, pkg);
             String mode = sp.getString("auto_read_mode", "driving_focus");
-            if (!"always".equals(mode)) {
-                boolean driving = ctx.getSharedPreferences("papy_modes", Context.MODE_PRIVATE).getBoolean("driving", false);
+            boolean driving = ctx.getSharedPreferences("papy_modes", Context.MODE_PRIVATE).getBoolean("driving", false);
+            if (driving && DrivingDashboard.shouldBlockNonVip(ctx) && !vip) return;
+            if (!vip && !"always".equals(mode)) {
                 boolean focus = ctx.getSharedPreferences("papy_focus_schedule", Context.MODE_PRIVATE).getBoolean("applied", false);
                 boolean headset = PapyJarvisPrefs.isHeadsetTriggerEnabled(ctx);
                 if (!driving && !focus && !headset) return;
             }
-            String pkg = r.pkg == null ? "" : r.pkg.toLowerCase(Locale.ROOT);
             // muted?
             String appName = pkg;
             int dot = pkg.lastIndexOf('.');
@@ -150,6 +189,28 @@ public final class SmartNotify {
             i.putExtra("text", "Notification. " + msg);
             ctx.startService(i);
         } catch (Throwable ignored) {}
+    }
+
+    private static boolean isVip(SharedPreferences sp, String title, String text, String pkg) {
+        try {
+            String cur = sp.getString("vips", "");
+            if (cur == null || cur.trim().isEmpty()) return false;
+            for (String v : cur.split(",")) {
+                String t = v.trim().toLowerCase(Locale.ROOT);
+                if (t.isEmpty()) continue;
+                if (title.contains(t) || text.contains(t) || pkg.contains(t)) return true;
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    private static String replyStyleFor(String pkg) {
+        if (pkg == null) return "short polite";
+        String p = pkg.toLowerCase(java.util.Locale.ROOT);
+        if (p.contains("whatsapp") || p.contains("telegram") || p.contains("instagram") || p.contains("messaging")) return "casual and short";
+        if (p.contains("gmail") || p.contains("mail") || p.contains("outlook")) return "formal and clear";
+        if (p.contains("sms") || p.contains("mms")) return "very short and clear";
+        return "short polite";
     }
 
     private static NotificationBridge.Record findRecord(String who) {

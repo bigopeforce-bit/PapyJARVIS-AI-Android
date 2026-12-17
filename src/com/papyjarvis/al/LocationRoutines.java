@@ -72,7 +72,7 @@ public final class LocationRoutines {
 
     /**
      * Checks last known location against home. Returns null if nothing changed or cannot check.
-     * On transition, runs the configured command via RootShell.exec and returns a readable result.
+     * On transition, runs the configured command and also fires pending location reminders.
      */
     public static String check(Context ctx) {
         try {
@@ -97,19 +97,59 @@ public final class LocationRoutines {
 
             sp.edit().putString(KEY_LAST_STATE, now).apply();
 
+            // fire location reminders
+            String reminderMsg = consumeLocationReminder(ctx, atHome ? "arrive" : "leave");
+
+            // trusted place unlock rules
+            try {
+                android.content.SharedPreferences lp = ctx.getSharedPreferences("papy_applock", Context.MODE_PRIVATE);
+                if (lp.getBoolean("trusted_home", false)) {
+                    if (atHome) { AppLock.markUnlocked(); }
+                    else { AppLock.markLocked(); }
+                }
+            } catch (Throwable ignored) {}
+
             String cmd = atHome ? safe(sp.getString(KEY_ON_ARRIVE, "")) : safe(sp.getString(KEY_ON_LEAVE, ""));
             String label = atHome ? "Arrived home" : "Left home";
-            if (cmd.isEmpty()) {
-                return label + " (" + Math.round(dist[0]) + "m from home). No routine command configured.";
+            StringBuilder sb = new StringBuilder();
+            sb.append(label).append(" (").append(Math.round(dist[0])).append("m from home).");
+            if (reminderMsg != null && !reminderMsg.isEmpty()) sb.append(" Reminder: ").append(reminderMsg);
+            if (!cmd.isEmpty()) {
+                RootShell.ExecResult res = RootShell.exec(cmd, 20000);
+                String out = res == null ? "" : res.combined();
+                if (out.length() > 300) out = out.substring(0, 300) + "...";
+                sb.append(" Ran: ").append(cmd);
+                if (!out.isEmpty()) sb.append("\n").append(out);
+            } else if (reminderMsg == null || reminderMsg.isEmpty()) {
+                sb.append(" No routine command configured.");
             }
-            RootShell.ExecResult res = RootShell.exec(cmd, 20000);
-            String out = res == null ? "" : res.combined();
-            if (out.length() > 400) out = out.substring(0, 400) + "...";
-            return label + " (" + Math.round(dist[0]) + "m from home). Ran: " + cmd
-                    + (out.isEmpty() ? "" : "\n" + out);
+            return sb.toString();
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    public static String addLocationReminder(Context ctx, String when, String message) {
+        // when: "arrive" or "leave"
+        try {
+            SharedPreferences sp = prefs(ctx);
+            String key = "arrive".equals(when) ? "remind_arrive" : "remind_leave";
+            String old = safe(sp.getString(key, ""));
+            String next = old.isEmpty() ? message : (old + " | " + message);
+            sp.edit().putString(key, next).apply();
+            return "I'll remind you when you " + ("arrive".equals(when) ? "get home" : "leave home") + ": " + message;
+        } catch (Throwable t) { return "Couldn't save location reminder."; }
+    }
+
+    private static String consumeLocationReminder(Context ctx, String when) {
+        try {
+            SharedPreferences sp = prefs(ctx);
+            String key = "arrive".equals(when) ? "remind_arrive" : "remind_leave";
+            String msg = safe(sp.getString(key, ""));
+            if (msg.isEmpty()) return null;
+            sp.edit().remove(key).apply();
+            return msg;
+        } catch (Throwable t) { return null; }
     }
 
     /**
@@ -187,6 +227,28 @@ public final class LocationRoutines {
             if ("arrive".equals(which)) prefs(ctx).edit().putString(KEY_ON_ARRIVE, value).apply();
             else prefs(ctx).edit().putString(KEY_ON_LEAVE, value).apply();
             return "Home " + which + " command saved.";
+        }
+
+        // location reminders
+        java.util.regex.Matcher rma2 = java.util.regex.Pattern.compile("(?i)^remind me when i (?:get|arrive) home(?: to|,)?\\s+(.+)$").matcher(c);
+        if (rma2.find()) {
+            if (!isConfigured(ctx)) return "Home not set yet. Say: set home here.";
+            return addLocationReminder(ctx, "arrive", rma2.group(1).trim());
+        }
+        java.util.regex.Matcher rma = java.util.regex.Pattern.compile("(?i)^when i (?:get|arrive) home(?:,| to| remind me to)?\\s+(.+)$").matcher(c);
+        if (rma.find()) {
+            if (!isConfigured(ctx)) return "Home not set yet. Say: set home here.";
+            return addLocationReminder(ctx, "arrive", rma.group(1).trim());
+        }
+        java.util.regex.Matcher rml2 = java.util.regex.Pattern.compile("(?i)^remind me when i leave home(?: to|,)?\\s+(.+)$").matcher(c);
+        if (rml2.find()) {
+            if (!isConfigured(ctx)) return "Home not set yet. Say: set home here.";
+            return addLocationReminder(ctx, "leave", rml2.group(1).trim());
+        }
+        java.util.regex.Matcher rml = java.util.regex.Pattern.compile("(?i)^when i leave home(?:,| to| remind me to)?\\s+(.+)$").matcher(c);
+        if (rml.find()) {
+            if (!isConfigured(ctx)) return "Home not set yet. Say: set home here.";
+            return addLocationReminder(ctx, "leave", rml.group(1).trim());
         }
 
         return null;

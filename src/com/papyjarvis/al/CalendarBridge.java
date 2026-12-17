@@ -61,6 +61,111 @@ public final class CalendarBridge {
         }
     }
 
+    public static String nextEvent(Context ctx) {
+        if (ctx == null) return "Calendar error: no context.";
+        if (!hasPermission(ctx)) return "Calendar permission not granted.";
+        Cursor c = null;
+        try {
+            long now = System.currentTimeMillis();
+            long end = now + 7 * DateUtils.DAY_IN_MILLIS;
+            ContentResolver cr = ctx.getContentResolver();
+            String[] proj = new String[]{CalendarContract.Events._ID, CalendarContract.Events.TITLE, CalendarContract.Events.DTSTART, CalendarContract.Events.DTEND};
+            String sel = CalendarContract.Events.DTSTART + ">=? AND " + CalendarContract.Events.DTSTART + "<=? AND (" + CalendarContract.Events.DELETED + "=0 OR " + CalendarContract.Events.DELETED + " IS NULL)";
+            c = cr.query(CalendarContract.Events.CONTENT_URI, proj, sel, new String[]{String.valueOf(now), String.valueOf(end)}, CalendarContract.Events.DTSTART + " ASC");
+            if (c == null || !c.moveToFirst()) return "No upcoming meetings, Sir.";
+            String title = c.getString(1);
+            long start = c.getLong(2);
+            long mins = Math.max(0, (start - now) / 60000L);
+            String in = mins < 60 ? (mins + " min") : ((mins / 60) + "h " + (mins % 60) + "m");
+            return "Next: " + (title == null || title.trim().isEmpty() ? "(untitled)" : title.trim()) + " at " + formatWhen(start) + " (in " + in + ").";
+        } catch (SecurityException se) {
+            return "Calendar permission not granted.";
+        } catch (Throwable t) {
+            return "Calendar error: " + safeMsg(t);
+        } finally {
+            if (c != null) try { c.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    public static String whenFree(Context ctx) {
+        if (ctx == null) return "Calendar error: no context.";
+        if (!hasPermission(ctx)) return "Calendar permission not granted.";
+        Cursor c = null;
+        try {
+            long now = System.currentTimeMillis();
+            long end = now + 24 * DateUtils.HOUR_IN_MILLIS;
+            ContentResolver cr = ctx.getContentResolver();
+            String[] proj = new String[]{CalendarContract.Events.DTSTART, CalendarContract.Events.DTEND, CalendarContract.Events.TITLE};
+            String sel = CalendarContract.Events.DTEND + ">=? AND " + CalendarContract.Events.DTSTART + "<=? AND (" + CalendarContract.Events.DELETED + "=0 OR " + CalendarContract.Events.DELETED + " IS NULL)";
+            c = cr.query(CalendarContract.Events.CONTENT_URI, proj, sel, new String[]{String.valueOf(now), String.valueOf(end)}, CalendarContract.Events.DTSTART + " ASC");
+            long cursor = now;
+            while (c != null && c.moveToNext()) {
+                long s = c.getLong(0); long e = c.getLong(1);
+                if (e <= cursor) continue;
+                if (s > cursor) break; // gap now
+                if (e > cursor) cursor = e;
+            }
+            if (cursor <= now + 60_000) return "You're free now, Sir.";
+            return "You're free until " + formatWhen(cursor) + ", Sir.";
+        } catch (SecurityException se) {
+            return "Calendar permission not granted.";
+        } catch (Throwable t) {
+            return "Calendar error: " + safeMsg(t);
+        } finally {
+            if (c != null) try { c.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    public static EventInfo firstEventToday(Context ctx) {
+        if (ctx == null || !hasPermission(ctx)) return null;
+        Cursor c = null;
+        try {
+            Calendar day = Calendar.getInstance();
+            day.set(Calendar.HOUR_OF_DAY, 0); day.set(Calendar.MINUTE, 0); day.set(Calendar.SECOND, 0); day.set(Calendar.MILLISECOND, 0);
+            long startDay = day.getTimeInMillis();
+            long endDay = startDay + DateUtils.DAY_IN_MILLIS;
+            ContentResolver cr = ctx.getContentResolver();
+            String[] proj = new String[]{CalendarContract.Events._ID, CalendarContract.Events.TITLE, CalendarContract.Events.DTSTART, CalendarContract.Events.DTEND};
+            String sel = CalendarContract.Events.DTSTART + ">=? AND " + CalendarContract.Events.DTSTART + "<? AND (" + CalendarContract.Events.DELETED + "=0 OR " + CalendarContract.Events.DELETED + " IS NULL)";
+            c = cr.query(CalendarContract.Events.CONTENT_URI, proj, sel, new String[]{String.valueOf(startDay), String.valueOf(endDay)}, CalendarContract.Events.DTSTART + " ASC");
+            if (c == null || !c.moveToFirst()) return null;
+            EventInfo e = new EventInfo();
+            e.id = c.getLong(0); e.title = c.getString(1); e.startMs = c.getLong(2); e.endMs = c.getLong(3);
+            return e;
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            if (c != null) try { c.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    public static EventInfo currentOrNextBusy(Context ctx) {
+        if (ctx == null || !hasPermission(ctx)) return null;
+        Cursor c = null;
+        try {
+            long now = System.currentTimeMillis();
+            long end = now + 12 * DateUtils.HOUR_IN_MILLIS;
+            ContentResolver cr = ctx.getContentResolver();
+            String[] proj = new String[]{CalendarContract.Events._ID, CalendarContract.Events.TITLE, CalendarContract.Events.DTSTART, CalendarContract.Events.DTEND};
+            String sel = CalendarContract.Events.DTEND + ">=? AND " + CalendarContract.Events.DTSTART + "<=? AND (" + CalendarContract.Events.DELETED + "=0 OR " + CalendarContract.Events.DELETED + " IS NULL)";
+            c = cr.query(CalendarContract.Events.CONTENT_URI, proj, sel, new String[]{String.valueOf(now - 5*60_000L), String.valueOf(end)}, CalendarContract.Events.DTSTART + " ASC");
+            while (c != null && c.moveToNext()) {
+                long s = c.getLong(2); long e = c.getLong(3);
+                if (e < now) continue;
+                EventInfo ei = new EventInfo(); ei.id=c.getLong(0); ei.title=c.getString(1); ei.startMs=s; ei.endMs=e; return ei;
+            }
+            return null;
+        } catch (Throwable t) { return null; }
+        finally { if (c != null) try { c.close(); } catch (Throwable ignored) {} }
+    }
+
+    public static final class EventInfo { public long id; public String title; public long startMs; public long endMs; }
+
+    public static String nextEventTimeText(long ms) {
+        try { return new java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(new java.util.Date(ms)); }
+        catch (Throwable t) { return ""; }
+    }
+
     public static String listUpcoming(Context ctx, int days) {
         if (ctx == null) return "Calendar error: no context.";
         if (!hasPermission(ctx)) return "Calendar permission not granted.";

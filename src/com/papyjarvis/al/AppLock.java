@@ -113,6 +113,15 @@ public final class AppLock {
                 return "Please confirm your identity to unlock PapyJARVIS, Sir.";
             }
 
+            if (c.equals("trust home for unlock") || c.equals("trusted place on") || c.equals("enable trusted home unlock")) {
+                prefs(ctx).edit().putBoolean("trusted_home", true).apply();
+                return "Trusted home unlock enabled, Sir. I'll stay unlocked at home and lock when you leave.";
+            }
+            if (c.equals("trusted place off") || c.equals("disable trusted home unlock")) {
+                prefs(ctx).edit().putBoolean("trusted_home", false).apply();
+                return "Trusted home unlock disabled, Sir.";
+            }
+
             return null;
         } catch (Throwable t) {
             return null;

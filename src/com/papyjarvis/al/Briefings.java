@@ -43,10 +43,20 @@ public final class Briefings {
         try {
             String b = GeminiBrain.generateBriefing(ctx);
             if (b == null || b.isEmpty()) {
-                return slot.equals("morning") ? "Good morning, Sir. System status unavailable." : "Good evening, Sir. System status unavailable.";
+                b = slot.equals("morning") ? "Good morning, Sir. System status unavailable." : "Good evening, Sir. System status unavailable.";
+            } else {
+                String g = slot.equals("morning") ? "Good morning" : "Good evening";
+                if (b.startsWith("Good day")) b = g + b.substring("Good day".length());
             }
-            String g = slot.equals("morning") ? "Good morning" : "Good evening";
-            if (b.startsWith("Good day")) b = g + b.substring("Good day".length());
+            try {
+                String cal = CalendarBridge.listUpcoming(ctx, 1);
+                if (cal != null && !cal.contains("No upcoming") && !cal.startsWith("Calendar permission")) {
+                    String lines = cal;
+                    // keep short
+                    if (lines.length() > 400) lines = lines.substring(0, 400) + "...";
+                    b = b + "\n\n" + lines;
+                }
+            } catch (Throwable ignored) {}
             return b;
         } catch (Throwable t) {
             return null;

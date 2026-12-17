@@ -526,6 +526,21 @@ public class PapyJarvisService extends Service {
         new Thread(() -> {
             PapyJarvisPrefs.appendActionLog(this, "CMD: " + cmdText);
             String lowCmd = cmdText == null ? "" : cmdText.toLowerCase(Locale.ROOT).trim();
+            // driving dashboard quick replies when driving mode active
+            String dash = DrivingDashboard.handleCommand(this, cmdText);
+            if (dash != null) { emitEvent("PAPYJARVIS", dash); return; }
+
+            if (SafePanic.isPanic(cmdText)) {
+                pendingEmergency = null;
+                mainHandler.removeCallbacks(retryTickRunnable);
+                retryCommand = null; retrySecondsRef = null;
+                hideDangerConfirmOverlay();
+                stopAgentNow();
+                AppLock.setEnabled(this, true); AppLock.markLocked();
+                mainHandler.post(() -> { updateFloatingOrb(false); hideStatusPill(); hideQuickCommandBox(); });
+                emitEvent("PAPYJARVIS", "Panic mode activated. Stopped, hidden, locked.");
+                return;
+            }
             if (lowCmd.contains("confirm emergency") && pendingEmergency != null) {
                 sendEmergency();
                 return;
@@ -606,6 +621,15 @@ public class PapyJarvisService extends Service {
             if (offline == null) offline = Macros.handleCommand(this, cmdText);
             if (offline == null) offline = BackupRestore.handleCommand(this, cmdText);
             if (offline == null) offline = SmartNotify.handleCommand(this, cmdText);
+            if (offline == null) offline = QuickLists.handleCommand(this, cmdText);
+            if (offline == null) offline = ParkingSpot.handleCommand(this, cmdText);
+            if (offline == null) offline = ChargingRoutines.handleCommand(this, cmdText);
+            if (offline == null) offline = PrivacyMode.handleCommand(this, cmdText);
+            if (offline == null) offline = HelpCatalog.handleCommand(this, cmdText);
+            if (offline == null) offline = CalendarAware.handleCommand(this, cmdText);
+            if (offline == null) offline = FindMyPhone.handleCommand(this, cmdText);
+            if (offline == null) offline = CaptureInbox.handleCommand(this, cmdText);
+            if (offline == null) offline = ThermalGuard.handleCommand(this, cmdText);
             if (offline != null) {
                 String handled = offline;
                 if (handled.startsWith("OPEN_URL:")) {
@@ -853,6 +877,31 @@ public class PapyJarvisService extends Service {
                     if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(batt);
                 });
             }
+            String chg = ChargingRoutines.check(this);
+            if (chg != null && !chg.isEmpty()) {
+                PapyJarvisPrefs.appendActionLog(this, "CHARGING: " + chg);
+                final String cmsg = chg;
+                mainHandler.post(() -> {
+                    if (cmsg.startsWith("RUN:")) {
+                        processCommandInBackground(cmsg.substring(4).trim(), false);
+                    } else {
+                        showStatusPill("Papy: " + cmsg, "#7CFF9B", 6000);
+                        if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(cmsg);
+                    }
+                });
+            }
+            String cal = CalendarAware.check(this);
+            if (cal != null && !cal.isEmpty()) {
+                PapyJarvisPrefs.appendActionLog(this, "CALENDAR: " + cal);
+                final String cmsg = cal;
+                mainHandler.post(() -> { showStatusPill("Papy: " + cmsg, "#7CFF9B", 7000); if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(cmsg); });
+            }
+            String th = ThermalGuard.check(this);
+            if (th != null && !th.isEmpty()) {
+                PapyJarvisPrefs.appendActionLog(this, "THERMAL: " + th);
+                final String tmsg = th;
+                mainHandler.post(() -> { showStatusPill("Papy: " + tmsg, "#FFB020", 8000); if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(tmsg); });
+            }
         } catch (Throwable ignored) {}
     }
 
@@ -861,23 +910,42 @@ public class PapyJarvisService extends Service {
         String payload = pendingEmergency;
         pendingEmergency = null;
         hideDangerConfirmOverlay();
-        try {
-            String number = "";
-            String body = "";
-            for (String part : payload.split(";")) {
-                if (part.startsWith("number=")) number = part.substring("number=".length()).trim();
-                else if (part.startsWith("body=")) body = part.substring("body=".length()).trim();
+        final String fPayload = payload;
+        final int[] left = {5};
+        final Runnable[] tick = new Runnable[1];
+        tick[0] = () -> {
+            // abort if cancelled or replaced
+            if (pendingEmergency == null || !pendingEmergency.equals("__COUNTDOWN__" + fPayload)) {
+                return;
             }
-            android.content.Intent si = new android.content.Intent(android.content.Intent.ACTION_SENDTO);
-            si.setData(android.net.Uri.parse("smsto:" + number));
-            si.putExtra("sms_body", body);
-            si.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(si);
-            showStatusPill("Emergency SMS opened for your final send, Sir.", "#7CFF9B", 5000);
-            PapyJarvisPrefs.appendActionLog(this, "EMERGENCY: opened SMS draft");
-        } catch (Throwable t) {
-            showStatusPill("Emergency failed: " + t.getMessage(), "#FF2A5F", 5000);
-        }
+            int n = left[0];
+            if (n <= 0) {
+                pendingEmergency = null;
+                try {
+                    String number = "";
+                    String body = "";
+                    for (String part : fPayload.split(";")) {
+                        if (part.startsWith("number=")) number = part.substring("number=".length()).trim();
+                        else if (part.startsWith("body=")) body = part.substring("body=".length()).trim();
+                    }
+                    android.content.Intent si = new android.content.Intent(android.content.Intent.ACTION_SENDTO);
+                    si.setData(android.net.Uri.parse("smsto:" + number));
+                    si.putExtra("sms_body", body);
+                    si.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(si);
+                    showStatusPill("Emergency SMS opened for your final send, Sir.", "#7CFF9B", 5000);
+                    PapyJarvisPrefs.appendActionLog(this, "EMERGENCY: opened SMS draft");
+                } catch (Throwable t) {
+                    showStatusPill("Emergency failed: " + t.getMessage(), "#FF2A5F", 5000);
+                }
+                return;
+            }
+            showStatusPill("Emergency SMS in " + n + "s... say CANCEL", "#FF2A5F", 0);
+            left[0] = n - 1;
+            mainHandler.postDelayed(tick[0], 1000);
+        };
+        pendingEmergency = "__COUNTDOWN__" + fPayload;
+        tick[0].run();
     }
 
     private void confirmDangerousCommands() {

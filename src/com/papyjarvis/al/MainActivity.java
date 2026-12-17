@@ -553,6 +553,15 @@ public class MainActivity extends Activity {
 
     private void submitCommand(String text) {
         appendLog("YOU", text, "#A7F3D0");
+        if (SafePanic.isPanic(text)) {
+            chatContainer.removeAllViews();
+            appendLog("PAPYJARVIS", "Panic mode activated. Cleared screen, stopping agents, locking.", "#FCA5A5");
+            Intent si = new Intent(this, PapyJarvisService.class);
+            si.setAction(PapyJarvisService.ACTION_STOP_AGENT);
+            startForegroundService(si);
+            AppLock.setEnabled(this, true); AppLock.markLocked();
+            return;
+        }
         reactorView.setState(ArcReactorView.State.THINKING);
         reactorView.setActiveNode("NEURAL");
         stateLabel.setText("PROCESSING // NEURAL CORE");
@@ -599,6 +608,16 @@ public class MainActivity extends Activity {
             if (offline == null) offline = Macros.handleCommand(this, text);
             if (offline == null) offline = BackupRestore.handleCommand(this, text);
             if (offline == null) offline = SmartNotify.handleCommand(this, text);
+            if (offline == null) offline = QuickLists.handleCommand(this, text);
+            if (offline == null) offline = ParkingSpot.handleCommand(this, text);
+            if (offline == null) offline = ChargingRoutines.handleCommand(this, text);
+            if (offline == null) offline = PrivacyMode.handleCommand(this, text);
+            if (offline == null) offline = DrivingDashboard.handleCommand(this, text);
+            if (offline == null) offline = HelpCatalog.handleCommand(this, text);
+            if (offline == null) offline = CalendarAware.handleCommand(this, text);
+            if (offline == null) offline = FindMyPhone.handleCommand(this, text);
+            if (offline == null) offline = CaptureInbox.handleCommand(this, text);
+            if (offline == null) offline = ThermalGuard.handleCommand(this, text);
             if ("OPEN_CAMERA_OCR".equals(offline)) {
                 PapyJarvisPrefs.setPendingCameraMode(this, "ocr");
                 try {

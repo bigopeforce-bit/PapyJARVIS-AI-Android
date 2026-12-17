@@ -243,6 +243,10 @@ public final class PapyJarvisPrefs {
         return prefs(ctx).getString("action_log", "");
     }
     public static void appendActionLog(Context ctx, String line) {
+        try {
+            android.content.SharedPreferences pm = ctx.getSharedPreferences("papy_privacy_mode", Context.MODE_PRIVATE);
+            if (pm.getBoolean("enabled", false)) return;
+        } catch (Throwable ignored) {}
         String old = getActionLog(ctx);
         String ts = new java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.US).format(new java.util.Date());
         String next = "["+ts+"] " + line + "\n" + old;

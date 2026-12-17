@@ -60,6 +60,9 @@ public final class FlashlightTools {
         on = enable;
     }
 
+    public static void startSOS(Context ctx) { startSos(ctx); }
+    public static void stopSOS(Context ctx) { stopSos(); }
+
     private static void startSos(final Context ctx) {
         stopSos();
         sosRunning = true;

@@ -11,6 +11,29 @@ import java.util.regex.Pattern;
 public final class WeatherTrigger {
     private static final String PREF = "papy_weather_trigger";
 
+    public static boolean isRainingNow(Context ctx) {
+        if (ctx == null) return false;
+        try {
+            android.location.Location best = null;
+            try {
+                android.location.LocationManager lm = (android.location.LocationManager) ctx.getSystemService(Context.LOCATION_SERVICE);
+                if (lm != null && (ctx.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED || ctx.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED)) {
+                    for (String p : lm.getProviders(true)) { try { android.location.Location l = lm.getLastKnownLocation(p); if (l != null && (best==null || l.getTime()>best.getTime())) best=l; } catch (Throwable ignored) {} }
+                }
+            } catch (Throwable ignored) {}
+            if (best == null) return false;
+            String url = "https://api.open-meteo.com/v1/forecast?latitude=" + best.getLatitude() + "&longitude=" + best.getLongitude() + "&current=precipitation,rain&timezone=auto";
+            String json = httpGet(url);
+            if (json == null) return false;
+            String j = json.toLowerCase(java.util.Locale.ROOT);
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"rain\"\\s*:\\s*([0-9]+(?:\\.[0-9]+)?)").matcher(j);
+            if (m.find() && Double.parseDouble(m.group(1)) > 0.05) return true;
+            m = java.util.regex.Pattern.compile("\"precipitation\"\\s*:\\s*([0-9]+(?:\\.[0-9]+)?)").matcher(j);
+            if (m.find() && Double.parseDouble(m.group(1)) > 0.05) return true;
+            return false;
+        } catch (Throwable t) { return false; }
+    }
+
     private WeatherTrigger() {}
 
     public static String handleCommand(Context ctx, String cmd) {
@@ -130,4 +153,16 @@ public final class WeatherTrigger {
     }
 
     private static String trim(String s, int max) { return s == null ? "" : (s.length() > max ? s.substring(0, max) + "..." : s); }
+
+    private static String httpGet(String urlStr) {
+        try {
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(urlStr).openConnection();
+            c.setConnectTimeout(6000); c.setReadTimeout(6000); c.setRequestMethod("GET");
+            java.io.InputStream is = c.getResponseCode() < 400 ? c.getInputStream() : c.getErrorStream();
+            if (is == null) return null;
+            java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(is));
+            StringBuilder sb = new StringBuilder(); String line; while ((line = br.readLine()) != null) sb.append(line);
+            br.close(); c.disconnect(); return sb.toString();
+        } catch (Throwable t) { return null; }
+    }
 }
