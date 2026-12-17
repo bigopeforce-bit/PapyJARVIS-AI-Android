@@ -591,6 +591,15 @@ public class PapyJarvisService extends Service {
             if (offline == null) offline = WeatherTrigger.handleCommand(this, cmdText);
             if (offline == null) offline = DeviceActions.handleCommand(this, cmdText);
             if (offline == null) offline = FocusSchedule.handleCommand(this, cmdText);
+            if (offline == null) offline = FlashlightTools.handleCommand(this, cmdText);
+            if (offline == null) offline = QuickCalc.handleCommand(this, cmdText);
+            if (offline == null) offline = ContactsBridge.handleCommand(this, cmdText);
+            if (offline == null) offline = OcrBridge.handleCommand(this, cmdText);
+            if (offline == null) offline = FindFiles.handleCommand(this, cmdText);
+            if (offline == null) offline = Profiles.handleCommand(this, cmdText);
+            if (offline == null) offline = Macros.handleCommand(this, cmdText);
+            if (offline == null) offline = BackupRestore.handleCommand(this, cmdText);
+            if (offline == null) offline = SmartNotify.handleCommand(this, cmdText);
             if (offline != null) {
                 String handled = offline;
                 if (handled.startsWith("OPEN_URL:")) {

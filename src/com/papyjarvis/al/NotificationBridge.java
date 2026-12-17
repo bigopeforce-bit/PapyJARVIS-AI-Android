@@ -65,6 +65,7 @@ public class NotificationBridge extends NotificationListenerService {
                 while (list.size() > CAP) list.remove(list.size() - 1);
             }
             lastMatched = r;
+            try { SmartNotify.maybeAnnounce(getApplicationContext(), r); } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
     }
 
@@ -86,6 +87,21 @@ public class NotificationBridge extends NotificationListenerService {
         } catch (Throwable ignored) {}
     }
 
+
+    /** Reply to the last matched notification with given text (used by SmartNotify confirm flow). */
+    public static String replyToLastMatched(Context ctx, String text) {
+        try {
+            Record r = lastMatched;
+            if (r == null) {
+                List<Record> list = getRecent();
+                if (list != null && !list.isEmpty()) r = list.get(0);
+            }
+            if (r == null) return "No notification to reply to, Sir.";
+            return sendReply(ctx, r, text);
+        } catch (Throwable t) {
+            return "Reply failed: " + t.getMessage();
+        }
+    }
     public static String handleCommand(Context ctx, String cmd) {
         try {
             if (cmd == null) return null;

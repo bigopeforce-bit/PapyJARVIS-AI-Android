@@ -563,6 +563,15 @@ public class MainActivity extends Activity {
             if (offline == null) offline = WeatherTrigger.handleCommand(this, text);
             if (offline == null) offline = DeviceActions.handleCommand(this, text);
             if (offline == null) offline = FocusSchedule.handleCommand(this, text);
+            if (offline == null) offline = FlashlightTools.handleCommand(this, text);
+            if (offline == null) offline = QuickCalc.handleCommand(this, text);
+            if (offline == null) offline = ContactsBridge.handleCommand(this, text);
+            if (offline == null) offline = OcrBridge.handleCommand(this, text);
+            if (offline == null) offline = FindFiles.handleCommand(this, text);
+            if (offline == null) offline = Profiles.handleCommand(this, text);
+            if (offline == null) offline = Macros.handleCommand(this, text);
+            if (offline == null) offline = BackupRestore.handleCommand(this, text);
+            if (offline == null) offline = SmartNotify.handleCommand(this, text);
             }
             if (offline != null) {
                 if (offline.startsWith("OPEN_URL:")) {
