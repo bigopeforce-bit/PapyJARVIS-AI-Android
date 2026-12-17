@@ -10,11 +10,11 @@
         <item name="android:textColorSecondary">@color/papyjarvis_subtext</item>
     </style>
 
-    <color name="papyjarvis_bg">#FF050814</color>
-    <color name="papyjarvis_panel">#FF0A1128</color>
-    <color name="papyjarvis_cyan">#FF00F0FF</color>
-    <color name="papyjarvis_blue">#FF0077FF</color>
-    <color name="papyjarvis_red">#FFFF2A5F</color>
-    <color name="papyjarvis_text">#FFE6F7FF</color>
-    <color name="papyjarvis_subtext">#FF6CA6C1</color>
+    <color name="papyjarvis_bg">#FF07110D</color>
+    <color name="papyjarvis_panel">#FF0D1F18</color>
+    <color name="papyjarvis_cyan">#FF7CFF9B</color>
+    <color name="papyjarvis_blue">#FF2DD4BF</color>
+    <color name="papyjarvis_red">#FFFB7185</color>
+    <color name="papyjarvis_text">#FFECFDF5</color>
+    <color name="papyjarvis_subtext">#FF9CC7B3</color>
 </resources>

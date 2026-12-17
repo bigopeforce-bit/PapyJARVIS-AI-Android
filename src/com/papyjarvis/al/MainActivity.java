@@ -58,17 +58,17 @@ public class MainActivity extends Activity {
             if ("WAKE".equals(type)) {
                 reactorView.setState(ArcReactorView.State.LISTENING);
                 reactorView.setActiveNode("VOICE");
-                stateLabel.setText("LISTENING // WAKE DETECTED");
+                stateLabel.setText("LISTENING // THE GROVE IS AWAKE");
             } else if ("USER".equals(type) && text != null) {
-                appendLog("YOU", text, "#38BDF8");
+                appendLog("YOU", text, "#A7F3D0");
             } else if ("AGENT".equals(type) && text != null) {
                 reactorView.setState(ArcReactorView.State.THINKING);
                 reactorView.setActiveNode("VISION");
-                appendLog("AGENT", text, "#A855F7");
+                appendLog("AGENT", text, "#FDE68A");
             } else if ("PAPYJARVIS".equals(type) && text != null) {
-                appendLog("PapyJARVIS-Al-Android", text, "#00F0FF");
+                appendLog("PapyJARVIS-Al-Android", text, "#7CFF9B");
                 reactorView.setState(ArcReactorView.State.STANDBY);
-                stateLabel.setText("SYSTEM ONLINE // TAP CORE TO SPEAK");
+                stateLabel.setText("BIO-CORE ONLINE // TAP THE SEED TO SPEAK");
             }
         }
     };
@@ -100,19 +100,19 @@ public class MainActivity extends Activity {
             });
         }).start();
 
-        appendLog("PapyJARVIS-Al-Android", "All systems initialized and ready, " + PapyJarvisPrefs.getCallName(this) + ".", "#00F0FF");
+        appendLog("PapyJARVIS-Al-Android", "All systems initialized and ready, " + PapyJarvisPrefs.getCallName(this) + ".", "#7CFF9B");
     }
 
     private void applyPrivilegeBadge(String priv) {
         if (rootBadge == null) return;
         if (RootShell.PRIV_ROOT.equals(priv)) {
             rootBadge.setText("● ROOT");
-            rootBadge.setTextColor(Color.parseColor("#00E699"));
-            rootBadge.setBackground(cyberBox("#081C18", "#00E699", 1, 14));
+            rootBadge.setTextColor(Color.parseColor("#7CFF9B"));
+            rootBadge.setBackground(cyberBox("#081C18", "#7CFF9B", 1, 14));
         } else if (RootShell.PRIV_ADB.equals(priv)) {
             rootBadge.setText("● IN-APP ADB");
-            rootBadge.setTextColor(Color.parseColor("#00E5FF"));
-            rootBadge.setBackground(cyberBox("#091B2E", "#00E5FF", 1, 14));
+            rootBadge.setTextColor(Color.parseColor("#7CFF9B"));
+            rootBadge.setBackground(cyberBox("#091B2E", "#7CFF9B", 1, 14));
         } else {
             rootBadge.setText("● NO PRIV");
             rootBadge.setTextColor(Color.parseColor("#FF3366"));
@@ -123,7 +123,7 @@ public class MainActivity extends Activity {
     private void buildCyberpunkHud() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.parseColor("#060A17"));
+        root.setBackgroundColor(Color.parseColor("#07110D"));
         int pad = dp(14);
         root.setPadding(pad, dp(10), pad, pad);
 
@@ -137,15 +137,15 @@ public class MainActivity extends Activity {
 
         TextView title = new TextView(this);
         title.setText("PapyJARVIS-Al-Android");
-        title.setTextColor(Color.parseColor("#E6F7FF"));
+        title.setTextColor(Color.parseColor("#ECFDF5"));
         title.setTextSize(19f);
         title.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
         title.setLetterSpacing(0.12f);
         titleCol.addView(title);
 
         subTitleTv = new TextView(this);
-        subTitleTv.setText("NEURAL CORE • " + PapyJarvisPrefs.getProviderLabel(PapyJarvisPrefs.getAiProvider(this)));
-        subTitleTv.setTextColor(Color.parseColor("#00E5FF"));
+        subTitleTv.setText("BIO-NEURAL CORE • " + PapyJarvisPrefs.getProviderLabel(PapyJarvisPrefs.getAiProvider(this)));
+        subTitleTv.setTextColor(Color.parseColor("#7CFF9B"));
         subTitleTv.setTextSize(9.5f);
         subTitleTv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         subTitleTv.setLetterSpacing(0.14f);
@@ -154,21 +154,21 @@ public class MainActivity extends Activity {
         header.addView(titleCol, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         rootBadge = new TextView(this);
-        rootBadge.setText("● CHECKING");
-        rootBadge.setTextColor(Color.parseColor("#FACC15"));
+        rootBadge.setText("● AWAKENING");
+        rootBadge.setTextColor(Color.parseColor("#FDE68A"));
         rootBadge.setTextSize(10.5f);
         rootBadge.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         rootBadge.setPadding(dp(10), dp(5), dp(10), dp(5));
-        rootBadge.setBackground(cyberBox("#0D1528", "#1E3A5F", 1, 14));
+        rootBadge.setBackground(cyberBox("#10241B", "#2F6B56", 1, 14));
         header.addView(rootBadge);
 
         Button settingsBtn = new Button(this);
         settingsBtn.setText("⚙ SETTINGS");
-        settingsBtn.setTextColor(Color.parseColor("#E6F7FF"));
+        settingsBtn.setTextColor(Color.parseColor("#ECFDF5"));
         settingsBtn.setTextSize(10.5f);
         settingsBtn.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
         settingsBtn.setPadding(dp(12), 0, dp(12), 0);
-        settingsBtn.setBackground(cyberBox("#0D1528", "#00E5FF", 1, 14));
+        settingsBtn.setBackground(cyberBox("#10241B", "#7CFF9B", 1, 14));
         LinearLayout.LayoutParams cfgLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(34));
         cfgLp.leftMargin = dp(8);
         settingsBtn.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
@@ -180,7 +180,7 @@ public class MainActivity extends Activity {
         View div = new View(this);
         GradientDrawable divGrad = new GradientDrawable(
             GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{Color.TRANSPARENT, Color.parseColor("#00E5FF"), Color.parseColor("#8B5CF6"), Color.TRANSPARENT}
+            new int[]{Color.TRANSPARENT, Color.parseColor("#7CFF9B"), Color.parseColor("#2DD4BF"), Color.TRANSPARENT}
         );
         div.setBackground(divGrad);
         LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1));
@@ -193,9 +193,9 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams telLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         telLp.topMargin = dp(8);
 
-        cpuCard = makeTelemetryCard("CPU\n-- MHz", "#00E5FF");
-        ramCard = makeTelemetryCard("RAM\n-- / --", "#8B5CF6");
-        batCard = makeTelemetryCard("POWER\n--%", "#00E699");
+        cpuCard = makeTelemetryCard("CPU\n-- MHz", "#7CFF9B");
+        ramCard = makeTelemetryCard("RAM\n-- / --", "#2DD4BF");
+        batCard = makeTelemetryCard("POWER\n--%", "#7CFF9B");
 
         telRow.addView(cpuCard, cardLp(0));
         telRow.addView(ramCard, cardLp(dp(8)));
@@ -212,8 +212,8 @@ public class MainActivity extends Activity {
         root.addView(reactorView, arcLp);
 
         stateLabel = new TextView(this);
-        stateLabel.setText("SYSTEM ONLINE // TAP CORE TO SPEAK");
-        stateLabel.setTextColor(Color.parseColor("#7DD3FC"));
+        stateLabel.setText("BIO-CORE ONLINE // TAP THE SEED TO SPEAK");
+        stateLabel.setTextColor(Color.parseColor("#A7F3D0"));
         stateLabel.setTextSize(10.5f);
         stateLabel.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         stateLabel.setGravity(Gravity.CENTER);
@@ -228,29 +228,29 @@ public class MainActivity extends Activity {
         LinearLayout chipRow = new LinearLayout(this);
         chipRow.setOrientation(LinearLayout.HORIZONTAL);
         addChip(chipRow, "BRIEF", () -> {
-            appendLog("YOU", "Daily Briefing", "#38BDF8");
+            appendLog("YOU", "Daily Briefing", "#A7F3D0");
             reactorView.setState(ArcReactorView.State.THINKING);
             reactorView.setActiveNode("TOOLS");
             stateLabel.setText("GENERATING BRIEFING...");
             new Thread(() -> {
                 String brief = GeminiBrain.generateBriefing(this);
                 runOnUiThread(() -> {
-                    appendLog("PapyJARVIS-Al-Android", brief, "#00F0FF");
+                    appendLog("PapyJARVIS-Al-Android", brief, "#7CFF9B");
                     speakIfEnabled(brief);
                     reactorView.setState(ArcReactorView.State.STANDBY);
-                    stateLabel.setText("SYSTEM ONLINE // TAP CORE TO SPEAK");
+                    stateLabel.setText("BIO-CORE ONLINE // TAP THE SEED TO SPEAK");
                 });
             }).start();
         });
         addChip(chipRow, "NEWS", () -> submitCommand("Search latest top world and tech news today"));
         addChip(chipRow, "WEATHER", () -> submitCommand("What is the weather right now?"));
-        addChip(chipRow, "MEM", () -> appendLog("MEMORY", PapyJarvisMemory.getSummary(this), "#A855F7"));
+        addChip(chipRow, "MEM", () -> appendLog("MEMORY", PapyJarvisMemory.getSummary(this), "#FDE68A"));
         addChip(chipRow, "BOOST", () -> {
-            appendLog("ROOT $", "am kill-all && drop_caches", "#00E699");
+            appendLog("ROOT $", "am kill-all && drop_caches", "#7CFF9B");
             new Thread(() -> {
                 RootShell.exec("am kill-all && sync && echo 3 > /proc/sys/vm/drop_caches", 5000);
                 runOnUiThread(() -> {
-                    appendLog("PapyJARVIS-Al-Android", "Background memory optimized.", "#00F0FF");
+                    appendLog("PapyJARVIS-Al-Android", "Background memory optimized.", "#7CFF9B");
                     speakIfEnabled("Background memory optimized.");
                 });
             }).start();
@@ -263,7 +263,7 @@ public class MainActivity extends Activity {
         addChip(chipRow, "CLEAR", () -> {
             chatContainer.removeAllViews();
             GeminiBrain.clearHistory();
-            appendLog("PapyJARVIS-Al-Android", "Console cleared, " + PapyJarvisPrefs.getCallName(this) + ".", "#00F0FF");
+            appendLog("PapyJARVIS-Al-Android", "Console cleared, " + PapyJarvisPrefs.getCallName(this) + ".", "#7CFF9B");
         });
         chipScroll.addView(chipRow);
         root.addView(chipScroll, chipScrollLp);
@@ -295,15 +295,15 @@ public class MainActivity extends Activity {
         LinearLayout inputBar = new LinearLayout(this);
         inputBar.setOrientation(LinearLayout.HORIZONTAL);
         inputBar.setGravity(Gravity.CENTER_VERTICAL);
-        inputBar.setBackground(cyberBox("#0D1528", "#1E3A5F", 1, 24));
+        inputBar.setBackground(cyberBox("#10241B", "#2F6B56", 1, 24));
         inputBar.setPadding(dp(14), dp(5), dp(6), dp(5));
         LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         barLp.topMargin = dp(10);
 
         inputBox = new EditText(this);
         inputBox.setHint("Ask PapyJARVIS-Al-Android anything...");
-        inputBox.setHintTextColor(Color.parseColor("#547292"));
-        inputBox.setTextColor(Color.parseColor("#E6F7FF"));
+        inputBox.setHintTextColor(Color.parseColor("#6B9A86"));
+        inputBox.setTextColor(Color.parseColor("#ECFDF5"));
         inputBox.setTextSize(14f);
         inputBox.setTypeface(Typeface.SANS_SERIF);
         inputBox.setBackground(null);
@@ -323,10 +323,10 @@ public class MainActivity extends Activity {
 
         Button micBtn = new Button(this);
         micBtn.setText("MIC");
-        micBtn.setTextColor(Color.parseColor("#060A17"));
+        micBtn.setTextColor(Color.parseColor("#07110D"));
         micBtn.setTextSize(11f);
         micBtn.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
-        micBtn.setBackground(cyberBox("#00E5FF", "#00E5FF", 1, 18));
+        micBtn.setBackground(cyberBox("#7CFF9B", "#7CFF9B", 1, 18));
         micBtn.setPadding(0, 0, 0, 0);
         LinearLayout.LayoutParams micLp = new LinearLayout.LayoutParams(dp(48), dp(36));
         micLp.rightMargin = dp(6);
@@ -335,9 +335,9 @@ public class MainActivity extends Activity {
 
         Button sendBtn = new Button(this);
         sendBtn.setText("➤");
-        sendBtn.setTextColor(Color.parseColor("#00E5FF"));
+        sendBtn.setTextColor(Color.parseColor("#7CFF9B"));
         sendBtn.setTextSize(15f);
-        sendBtn.setBackground(cyberBox("#10213D", "#00E5FF", 1, 18));
+        sendBtn.setBackground(cyberBox("#123126", "#7CFF9B", 1, 18));
         sendBtn.setPadding(0, 0, 0, 0);
         LinearLayout.LayoutParams sendLp = new LinearLayout.LayoutParams(dp(44), dp(36));
         sendBtn.setOnClickListener(v -> sendFromInput());
@@ -355,7 +355,7 @@ public class MainActivity extends Activity {
     private TextView makeTelemetryCard(String text, String accentHex) {
         TextView tv = new TextView(this);
         tv.setText(text);
-        tv.setTextColor(Color.parseColor("#E6F7FF"));
+        tv.setTextColor(Color.parseColor("#ECFDF5"));
         tv.setTextSize(11f);
         tv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         tv.setGravity(Gravity.CENTER);
@@ -381,10 +381,10 @@ public class MainActivity extends Activity {
     private void addChip(LinearLayout parent, String label, Runnable action) {
         Button b = new Button(this);
         b.setText(label);
-        b.setTextColor(Color.parseColor("#7DD3FC"));
+        b.setTextColor(Color.parseColor("#A7F3D0"));
         b.setTextSize(10.5f);
         b.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
-        b.setBackground(cyberBox("#0D1528", "#1E3A5F", 1, 16));
+        b.setBackground(cyberBox("#10241B", "#2F6B56", 1, 16));
         b.setPadding(dp(12), 0, dp(12), 0);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(32));
         lp.rightMargin = dp(6);
@@ -412,7 +412,7 @@ public class MainActivity extends Activity {
     }
 
     private void submitCommand(String text) {
-        appendLog("YOU", text, "#38BDF8");
+        appendLog("YOU", text, "#A7F3D0");
         reactorView.setState(ArcReactorView.State.THINKING);
         reactorView.setActiveNode("NEURAL");
         stateLabel.setText("PROCESSING // NEURAL CORE");
@@ -421,10 +421,10 @@ public class MainActivity extends Activity {
             String offline = RootShell.tryOfflineCommand(this, text);
             if (offline != null) {
                 runOnUiThread(() -> {
-                    appendLog("PapyJARVIS-Al-Android", offline, "#00F0FF");
+                    appendLog("PapyJARVIS-Al-Android", offline, "#7CFF9B");
                     speakIfEnabled(offline);
                     reactorView.setState(ArcReactorView.State.STANDBY);
-                    stateLabel.setText("SYSTEM ONLINE // TAP CORE TO SPEAK");
+                    stateLabel.setText("BIO-CORE ONLINE // TAP THE SEED TO SPEAK");
                 });
                 return;
             }
@@ -433,7 +433,7 @@ public class MainActivity extends Activity {
             if (resp.isAgentMode) {
                 String goal = (resp.agentGoal != null && !resp.agentGoal.isEmpty()) ? resp.agentGoal : text;
                 runOnUiThread(() -> {
-                    appendLog("PapyJARVIS-Al-Android", resp.reply, "#00F0FF");
+                    appendLog("PapyJARVIS-Al-Android", resp.reply, "#7CFF9B");
                     speakIfEnabled(resp.reply);
                     Intent ag = new Intent(this, PapyJarvisService.class);
                     ag.setAction(PapyJarvisService.ACTION_RUN_AGENT);
@@ -460,20 +460,20 @@ public class MainActivity extends Activity {
         for (String c : resp.commands) {
             runOnUiThread(() -> {
                 reactorView.setActiveNode("ROOT");
-                appendLog("ROOT $", c, "#00E699");
+                appendLog("ROOT $", c, "#7CFF9B");
             });
             RootShell.ExecResult res = RootShell.exec(c, 10000);
             String out = res.combined();
             if (!out.isEmpty()) cmdOut.append(out).append("\n");
         }
         runOnUiThread(() -> {
-            appendLog("PapyJARVIS-Al-Android", resp.reply, "#00F0FF");
+            appendLog("PapyJARVIS-Al-Android", resp.reply, "#7CFF9B");
             if (cmdOut.length() > 0) {
                 appendLog("OUTPUT", cmdOut.toString().trim(), "#94A3B8");
             }
             speakIfEnabled(resp.reply);
             reactorView.setState(ArcReactorView.State.STANDBY);
-            stateLabel.setText("SYSTEM ONLINE // TAP CORE TO SPEAK");
+            stateLabel.setText("BIO-CORE ONLINE // TAP THE SEED TO SPEAK");
         });
     }
 
@@ -491,7 +491,7 @@ public class MainActivity extends Activity {
                 actionLabel = "CLEAR CTX";
                 action = () -> {
                     GeminiBrain.clearHistory();
-                    appendLog("NEURAL", "Conversation context reset.", "#00F0FF");
+                    appendLog("NEURAL", "Conversation context reset.", "#7CFF9B");
                 };
                 break;
             case "ROOT":
@@ -515,11 +515,11 @@ public class MainActivity extends Activity {
                 body = "Active Tools:\n- Real-Time Google Search\n- Live Weather (wttr.in)\n- Alarm Reminders\n- Daily Briefing";
                 actionLabel = "BRIEFING";
                 action = () -> {
-                    appendLog("YOU", "Daily Briefing", "#38BDF8");
+                    appendLog("YOU", "Daily Briefing", "#A7F3D0");
                     new Thread(() -> {
                         String brief = GeminiBrain.generateBriefing(this);
                         runOnUiThread(() -> {
-                            appendLog("PapyJARVIS-Al-Android", brief, "#00F0FF");
+                            appendLog("PapyJARVIS-Al-Android", brief, "#7CFF9B");
                             speakIfEnabled(brief);
                         });
                     }).start();
@@ -563,7 +563,7 @@ public class MainActivity extends Activity {
             .setNegativeButton("ABORT", (d, w) -> {
                 appendLog("SHIELD", "Command execution aborted by user.", "#FF3366");
                 reactorView.setState(ArcReactorView.State.STANDBY);
-                stateLabel.setText("SYSTEM ONLINE // TAP CORE TO SPEAK");
+                stateLabel.setText("BIO-CORE ONLINE // TAP THE SEED TO SPEAK");
             })
             .show();
     }
@@ -623,7 +623,7 @@ public class MainActivity extends Activity {
                 @Override
                 public void onError(int error) {
                     stopInAppListening();
-                    stateLabel.setText("SYSTEM ONLINE // TAP CORE TO SPEAK");
+                    stateLabel.setText("BIO-CORE ONLINE // TAP THE SEED TO SPEAK");
                 }
 
                 @Override
@@ -633,7 +633,7 @@ public class MainActivity extends Activity {
                     if (res != null && !res.isEmpty()) {
                         submitCommand(res.get(0));
                     } else {
-                        stateLabel.setText("SYSTEM ONLINE // TAP CORE TO SPEAK");
+                        stateLabel.setText("BIO-CORE ONLINE // TAP THE SEED TO SPEAK");
                     }
                 }
             });
@@ -681,13 +681,13 @@ public class MainActivity extends Activity {
         bubble.setPadding(dp(12), dp(8), dp(12), dp(8));
 
         if (isUser) {
-            bubble.setBackground(cyberBox("#0E2A47", "#00E5FF", 1, 14));
+            bubble.setBackground(cyberBox("#0E2A47", "#7CFF9B", 1, 14));
         } else if (isCode) {
-            bubble.setBackground(cyberBox("#060A14", "#00E699", 1, 10));
+            bubble.setBackground(cyberBox("#060A14", "#7CFF9B", 1, 10));
         } else if ("AGENT".equals(tag)) {
-            bubble.setBackground(cyberBox("#181030", "#8B5CF6", 1, 12));
+            bubble.setBackground(cyberBox("#181030", "#2DD4BF", 1, 12));
         } else {
-            bubble.setBackground(cyberBox("#0D172B", "#1E3A5F", 1, 14));
+            bubble.setBackground(cyberBox("#0D172B", "#2F6B56", 1, 14));
         }
 
         TextView head = new TextView(this);
@@ -699,7 +699,7 @@ public class MainActivity extends Activity {
 
         TextView body = new TextView(this);
         body.setText(msg);
-        body.setTextColor(Color.parseColor(isCode ? "#A7F3D0" : "#E6F7FF"));
+        body.setTextColor(Color.parseColor(isCode ? "#A7F3D0" : "#ECFDF5"));
         body.setTextSize(isCode ? 11.5f : 13.5f);
         body.setTypeface(isCode ? Typeface.MONOSPACE : Typeface.SANS_SERIF);
         body.setLineSpacing(3f, 1.15f);
@@ -763,7 +763,7 @@ public class MainActivity extends Activity {
         }
         handler.post(telemetryTicker);
         if (subTitleTv != null) {
-            subTitleTv.setText("NEURAL CORE • " + PapyJarvisPrefs.getProviderLabel(PapyJarvisPrefs.getAiProvider(this)));
+            subTitleTv.setText("BIO-NEURAL CORE • " + PapyJarvisPrefs.getProviderLabel(PapyJarvisPrefs.getAiProvider(this)));
         }
         new Thread(() -> {
             String priv = RootShell.getActivePrivilegeMode();

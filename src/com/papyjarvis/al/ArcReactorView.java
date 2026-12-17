@@ -69,7 +69,7 @@ public class ArcReactorView extends View {
         nodeBgPaint.setStyle(Paint.Style.FILL);
         nodeStrokePaint.setStyle(Paint.Style.STROKE);
         nodeStrokePaint.setStrokeWidth(2.5f);
-        nodeTextPaint.setColor(Color.parseColor("#E6F7FF"));
+        nodeTextPaint.setColor(Color.parseColor("#ECFDF5"));
         nodeTextPaint.setTypeface(Typeface.MONOSPACE);
         nodeTextPaint.setFakeBoldText(true);
         nodeTextPaint.setTextAlign(Paint.Align.CENTER);
@@ -125,29 +125,29 @@ public class ArcReactorView extends View {
         lastCoreR = coreMaxR;
         lastNodeR = nodeR;
 
-        int primary = Color.parseColor("#00F0FF");
-        int secondary = Color.parseColor("#0077FF");
+        int primary = Color.parseColor("#7CFF9B");
+        int secondary = Color.parseColor("#2DD4BF");
         float speed = 1.0f;
 
         switch (state) {
             case LISTENING:
-                primary = Color.parseColor("#00FFCC");
-                secondary = Color.parseColor("#00F0FF");
+                primary = Color.parseColor("#A7F3D0");
+                secondary = Color.parseColor("#34D399");
                 speed = 2.4f;
                 break;
             case THINKING:
-                primary = Color.parseColor("#38BDF8");
-                secondary = Color.parseColor("#A855F7");
+                primary = Color.parseColor("#86EFAC");
+                secondary = Color.parseColor("#FDE68A");
                 speed = 3.4f;
                 break;
             case SPEAKING:
-                primary = Color.parseColor("#00F0FF");
-                secondary = Color.parseColor("#38BDF8");
+                primary = Color.parseColor("#7CFF9B");
+                secondary = Color.parseColor("#5EEAD4");
                 speed = 2.8f;
                 break;
             case ALERT:
-                primary = Color.parseColor("#FF2A5F");
-                secondary = Color.parseColor("#FF6B00");
+                primary = Color.parseColor("#FB7185");
+                secondary = Color.parseColor("#F59E0B");
                 speed = 3.2f;
                 break;
             default:
@@ -168,7 +168,7 @@ public class ArcReactorView extends View {
 
         for (int i = 0; i < NODES.length; i++) {
             boolean isAct = NODES[i].equals(activeNode);
-            webPaint.setColor(isAct ? Color.parseColor("#A855F7") : secondary);
+            webPaint.setColor(isAct ? Color.parseColor("#FDE68A") : secondary);
             webPaint.setAlpha(isAct ? 210 : 75);
             webPaint.setStrokeWidth(isAct ? 3.5f : 1.8f);
             canvas.drawLine(cx, cy, nodeX[i], nodeY[i], webPaint);
@@ -180,14 +180,24 @@ public class ArcReactorView extends View {
             canvas.drawLine(nodeX[i], nodeY[i], nodeX[next], nodeY[next], webPaint);
         }
 
-        for (int p = 0; p < 12; p++) {
-            double pRad = Math.toRadians(angleOuter * 1.4f + p * 30.0);
-            float pr = coreMaxR * (1.08f + 0.10f * (p % 2));
+        for (int p = 0; p < 14; p++) {
+            double pRad = Math.toRadians(angleOuter * 1.4f + p * (360.0/14.0));
+            float pr = coreMaxR * (1.08f + 0.12f * (p % 3 == 0 ? 1 : 0));
             float px = cx + (float) Math.cos(pRad) * pr;
             float py = cy + (float) Math.sin(pRad) * pr;
-            particlePaint.setColor(p % 2 == 0 ? primary : secondary);
-            particlePaint.setAlpha(140 + (int) (80 * pulse));
-            canvas.drawCircle(px, py, 2.8f, particlePaint);
+            particlePaint.setColor(p % 3 == 0 ? Color.parseColor("#FDE68A") : (p % 2 == 0 ? primary : secondary));
+            particlePaint.setAlpha(110 + (int) (90 * pulse));
+            canvas.drawCircle(px, py, p % 3 == 0 ? 3.6f : 2.4f, particlePaint);
+        }
+
+        // organic leaf veins around the core
+        ringPaint.setColor(Color.parseColor("#34D399"));
+        ringPaint.setAlpha(70);
+        ringPaint.setStrokeWidth(2.2f);
+        float leafR = coreMaxR * 0.86f;
+        oval.set(cx - leafR, cy - leafR, cx + leafR, cy + leafR);
+        for (int i = 0; i < 6; i++) {
+            canvas.drawArc(oval, orbitAngle * 0.6f + i * 60f, 24f, false, ringPaint);
         }
 
         glowPaint.setColor(primary);
@@ -227,15 +237,15 @@ public class ArcReactorView extends View {
             boolean isAct = NODES[i].equals(activeNode);
             float r = isAct ? nodeR * (1.12f + 0.06f * pulse) : nodeR;
 
-            nodeBgPaint.setColor(Color.parseColor(isAct ? "#1A1038" : "#0A1128"));
+            nodeBgPaint.setColor(Color.parseColor(isAct ? "#1F3A1A" : "#0D211A"));
             canvas.drawCircle(nodeX[i], nodeY[i], r, nodeBgPaint);
 
-            nodeStrokePaint.setColor(isAct ? Color.parseColor("#A855F7") : primary);
+            nodeStrokePaint.setColor(isAct ? Color.parseColor("#FDE68A") : primary);
             nodeStrokePaint.setAlpha(isAct ? 255 : 185);
             nodeStrokePaint.setStrokeWidth(isAct ? 4f : 2.2f);
             canvas.drawCircle(nodeX[i], nodeY[i], r, nodeStrokePaint);
 
-            nodeTextPaint.setColor(Color.parseColor(isAct ? "#FFFFFF" : "#00F0FF"));
+            nodeTextPaint.setColor(Color.parseColor(isAct ? "#FFFBEA" : "#A7F3D0"));
             float textY = nodeY[i] - ((nodeTextPaint.descent() + nodeTextPaint.ascent()) / 2f);
             canvas.drawText(NODES[i], nodeX[i], textY, nodeTextPaint);
         }

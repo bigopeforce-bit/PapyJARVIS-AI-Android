@@ -57,24 +57,24 @@ public class SettingsActivity extends Activity {
 
         LinearLayout outer = new LinearLayout(this);
         outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setBackgroundColor(Color.parseColor("#060A17"));
+        outer.setBackgroundColor(Color.parseColor("#07110D"));
 
         // Top Bar
         LinearLayout topBar = new LinearLayout(this);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
         topBar.setPadding(dp(16), dp(14), dp(16), dp(12));
-        topBar.setBackgroundColor(Color.parseColor("#091020"));
+        topBar.setBackgroundColor(Color.parseColor("#0A1A14"));
 
-        Button backBtn = makeActionBtn("←", "#0D1528", "#1E3A5F", "#00E5FF");
+        Button backBtn = makeActionBtn("←", "#10241B", "#2F6B56", "#7CFF9B");
         backBtn.setOnClickListener(v -> finish());
         LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(dp(42), dp(36));
         bLp.rightMargin = dp(12);
         topBar.addView(backBtn, bLp);
 
         TextView header = new TextView(this);
-        header.setText("SYSTEM SETTINGS");
-        header.setTextColor(Color.parseColor("#E6F7FF"));
+        header.setText("NATURE SETTINGS");
+        header.setTextColor(Color.parseColor("#ECFDF5"));
         header.setTextSize(17f);
         header.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
         header.setLetterSpacing(0.08f);
@@ -98,7 +98,7 @@ public class SettingsActivity extends Activity {
         root.setPadding(p, dp(10), p, dp(24));
 
         // Card 1: AI Neural Core (Multi-Provider)
-        LinearLayout cNeural = makeCard(root, "AI NEURAL CORE");
+        LinearLayout cNeural = makeCard(root, "AI NEURAL CANOPY");
         selectedProvider = PapyJarvisPrefs.getAiProvider(this);
 
         addSubLabel(cNeural, "AI Engine Provider");
@@ -134,23 +134,23 @@ public class SettingsActivity extends Activity {
         uiLangEt = addField(cNeural, "UI Language (e.g. en, es, bn, yoruba)", PapyJarvisPrefs.getUiLang(this), false);
 
         aiTestStatusTv = new TextView(this);
-        aiTestStatusTv.setTextColor(Color.parseColor("#94A3B8"));
+        aiTestStatusTv.setTextColor(Color.parseColor("#9CC7B3"));
         aiTestStatusTv.setTextSize(11.5f);
         aiTestStatusTv.setPadding(0, dp(6), 0, 0);
         cNeural.addView(aiTestStatusTv);
 
-        Button testAiBtn = makeActionBtn("TEST AI CONNECTION", "#0D1528", "#00E5FF", "#00E5FF");
+        Button testAiBtn = makeActionBtn("TEST AI CONNECTION", "#10241B", "#7CFF9B", "#7CFF9B");
         testAiBtn.setOnClickListener(v -> {
             String curProv = selectedProvider;
             String curKey = apiKeyEt.getText().toString().trim();
             String curModel = modelEt.getText().toString().trim();
             String curUrl = customUrlEt.getText().toString().trim();
-            aiTestStatusTv.setTextColor(Color.parseColor("#00E5FF"));
+            aiTestStatusTv.setTextColor(Color.parseColor("#7CFF9B"));
             aiTestStatusTv.setText("Testing " + PapyJarvisPrefs.getProviderLabel(curProv) + " (" + curModel + ")...");
             new Thread(() -> {
                 String res = GeminiBrain.testConnection(this, curProv, curKey, curModel, curUrl);
                 runOnUiThread(() -> {
-                    aiTestStatusTv.setTextColor(Color.parseColor(res.startsWith("OK:") ? "#34D399" : "#F59E0B"));
+                    aiTestStatusTv.setTextColor(Color.parseColor(res.startsWith("OK:") ? "#86EFAC" : "#FCD34D"));
                     aiTestStatusTv.setText(res);
                 });
             }).start();
@@ -160,10 +160,10 @@ public class SettingsActivity extends Activity {
         refreshProviderUi();
 
         // Card 1.5: Execution Engine (Root / Non-Root In-App ADB)
-        LinearLayout cExec = makeCard(root, "PRIVILEGE & EXECUTION ENGINE");
+        LinearLayout cExec = makeCard(root, "PRIVILEGE & ROOT SYSTEM");
         adbStatusTv = new TextView(this);
         adbStatusTv.setText("Checking privilege status...");
-        adbStatusTv.setTextColor(Color.parseColor("#94A3B8"));
+        adbStatusTv.setTextColor(Color.parseColor("#9CC7B3"));
         adbStatusTv.setTextSize(12f);
         adbStatusTv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         adbStatusTv.setPadding(0, 0, 0, dp(8));
@@ -184,23 +184,23 @@ public class SettingsActivity extends Activity {
         else if (PapyJarvisPrefs.EXEC_MODE_ADB.equals(exMode)) rbExecAdb.setChecked(true);
         else rbExecAuto.setChecked(true);
 
-        Button adbSetupBtn = makeActionBtn("SETUP IN-APP WIRELESS ADB (NON-ROOT)", "#0D1528", "#00E5FF", "#00E5FF");
+        Button adbSetupBtn = makeActionBtn("SETUP IN-APP WIRELESS ADB (NON-ROOT)", "#10241B", "#7CFF9B", "#7CFF9B");
         adbSetupBtn.setOnClickListener(v -> showAdbSetupDialog());
         cExec.addView(adbSetupBtn, btnLp(dp(10)));
 
         // Card 1.8: AndroDive Autonomous Engine
-        LinearLayout cAndroDive = makeCard(root, "ANDRODIVE ENGINE // AUTONOMOUS CONTROL");
+        LinearLayout cAndroDive = makeCard(root, "ANDRODIVE // AUTONOMOUS GROWTH");
         androVisionSwitch = addSwitch(cAndroDive, "Hybrid Vision + UI Tree Capture", PapyJarvisPrefs.isAndroDiveVisionEnabled(this));
         androGateSwitch = addSwitch(cAndroDive, "Destructive Action Gate (Confirm?)", PapyJarvisPrefs.isAndroDiveConfirmGate(this));
         androHudExclSwitch = addSwitch(cAndroDive, "Exclude Live HUD During Capture", PapyJarvisPrefs.isAndroDiveHudExclude(this));
         androMcpSwitch = addSwitch(cAndroDive, "Local MCP Server (127.0.0.1:8765)", PapyJarvisPrefs.isAndroDiveMcpEnabled(this));
 
-        Button doctorBtn = makeActionBtn("RUN ANDRODIVE DOCTOR & BENCH", "#0D1528", "#00E5FF", "#00E5FF");
+        Button doctorBtn = makeActionBtn("RUN ANDRODIVE DOCTOR & BENCH", "#10241B", "#7CFF9B", "#7CFF9B");
         doctorBtn.setOnClickListener(v -> showAndroDiveDoctorDialog());
         cAndroDive.addView(doctorBtn, btnLp(dp(10)));
 
         // Card 2: Voice & Audio
-        LinearLayout cVoice = makeCard(root, "VOICE & AUDIO");
+        LinearLayout cVoice = makeCard(root, "VOICE & WIND");
         addSubLabel(cVoice, "Voice Stability Engine");
         engineGroup = new RadioGroup(this);
         engUnlimited = makeRadio("Unlimited Free (EN + বাংলা)");
@@ -258,7 +258,7 @@ public class SettingsActivity extends Activity {
         else if ("Kore".equals(curVoice)) vKore.setChecked(true);
         else vCharon.setChecked(true);
 
-        Button testVoiceBtn = makeActionBtn("TEST VOICE", "#0D1528", "#00E5FF", "#00E5FF");
+        Button testVoiceBtn = makeActionBtn("TEST VOICE", "#10241B", "#7CFF9B", "#7CFF9B");
         testVoiceBtn.setOnClickListener(v -> {
             PapyJarvisPrefs.setTtsVoice(this, selectedVoice());
             PapyJarvisPrefs.setVoiceEngine(this, selectedEngine());
@@ -340,14 +340,14 @@ public class SettingsActivity extends Activity {
         LinearLayout cMaint = makeCard(root, "STORAGE & MAINTENANCE");
         LinearLayout maintRow = new LinearLayout(this);
         maintRow.setOrientation(LinearLayout.HORIZONTAL);
-        Button clrMem = makeActionBtn("CLEAR MEMORY", "#0D1528", "#8B5CF6", "#C4B5FD");
+        Button clrMem = makeActionBtn("CLEAR MEMORY", "#10241B", "#8B5CF6", "#C4B5FD");
         clrMem.setOnClickListener(v -> {
             PapyJarvisMemory.clearAll(this);
             Toast.makeText(this, "Long-term memory cleared", Toast.LENGTH_SHORT).show();
         });
         maintRow.addView(clrMem, new LinearLayout.LayoutParams(0, dp(40), 1f));
 
-        Button clrTts = makeActionBtn("CLEAR AUDIO CACHE", "#0D1528", "#FF3366", "#FDA4AF");
+        Button clrTts = makeActionBtn("CLEAR AUDIO CACHE", "#10241B", "#FB7185", "#FDA4AF");
         clrTts.setOnClickListener(v -> {
             GeminiTts.clearCache(this);
             Toast.makeText(this, "TTS audio cache cleared", Toast.LENGTH_SHORT).show();
@@ -357,7 +357,7 @@ public class SettingsActivity extends Activity {
         maintRow.addView(clrTts, rLp);
         cMaint.addView(maintRow);
 
-        Button saveBtn = makeActionBtn("SAVE & APPLY", "#00E5FF", "#00E5FF", "#060A17");
+        Button saveBtn = makeActionBtn("SAVE & APPLY", "#7CFF9B", "#7CFF9B", "#07110D");
         saveBtn.setOnClickListener(v -> saveAndClose());
         root.addView(saveBtn, btnLp(dp(12)));
 
@@ -386,7 +386,7 @@ public class SettingsActivity extends Activity {
 
         TextView tv = new TextView(this);
         tv.setText(titleText);
-        tv.setTextColor(Color.parseColor("#00E5FF"));
+        tv.setTextColor(Color.parseColor("#7CFF9B"));
         tv.setTextSize(11.5f);
         tv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         tv.setLetterSpacing(0.10f);
@@ -400,7 +400,7 @@ public class SettingsActivity extends Activity {
     private void addSubLabel(LinearLayout parent, String text) {
         TextView tv = new TextView(this);
         tv.setText(text);
-        tv.setTextColor(Color.parseColor("#94A3B8"));
+        tv.setTextColor(Color.parseColor("#9CC7B3"));
         tv.setTextSize(12f);
         tv.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
         tv.setPadding(0, dp(10), 0, dp(4));
@@ -411,16 +411,16 @@ public class SettingsActivity extends Activity {
         addSubLabel(parent, label);
         EditText et = new EditText(this);
         et.setText(value);
-        et.setTextColor(Color.parseColor("#E6F7FF"));
+        et.setTextColor(Color.parseColor("#ECFDF5"));
         et.setTextSize(14f);
         et.setTypeface(Typeface.SANS_SERIF);
         if (isPassword) {
             et.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         }
         GradientDrawable gd = new GradientDrawable();
-        gd.setColor(Color.parseColor("#070B16"));
-        gd.setStroke(dp(1), Color.parseColor("#1E3A5F"));
-        gd.setCornerRadius(dp(10));
+        gd.setColor(Color.parseColor("#091A14"));
+        gd.setStroke(dp(1), Color.parseColor("#2F6B56"));
+        gd.setCornerRadius(dp(16));
         et.setBackground(gd);
         et.setPadding(dp(12), dp(10), dp(12), dp(10));
         parent.addView(et);
@@ -430,7 +430,7 @@ public class SettingsActivity extends Activity {
     private RadioButton makeRadio(String label) {
         RadioButton rb = new RadioButton(this);
         rb.setText(label);
-        rb.setTextColor(Color.parseColor("#E6F7FF"));
+        rb.setTextColor(Color.parseColor("#ECFDF5"));
         rb.setTextSize(13.5f);
         rb.setTypeface(Typeface.SANS_SERIF);
         return rb;
@@ -440,7 +440,7 @@ public class SettingsActivity extends Activity {
         Switch sw = new Switch(this);
         sw.setText(label);
         sw.setChecked(checked);
-        sw.setTextColor(Color.parseColor("#E6F7FF"));
+        sw.setTextColor(Color.parseColor("#ECFDF5"));
         sw.setTextSize(13.5f);
         sw.setTypeface(Typeface.SANS_SERIF);
         sw.setPadding(0, dp(10), 0, dp(6));
@@ -509,9 +509,9 @@ public class SettingsActivity extends Activity {
                     row.setOrientation(LinearLayout.HORIZONTAL);
                     row.setGravity(Gravity.CENTER_VERTICAL);
                     GradientDrawable gd = new GradientDrawable();
-                    gd.setColor(Color.parseColor(isSel ? "#0E2A47" : "#070B16"));
-                    gd.setStroke(dp(1), Color.parseColor(isSel ? "#00E5FF" : "#1E3A5F"));
-                    gd.setCornerRadius(dp(10));
+                    gd.setColor(Color.parseColor(isSel ? "#0E2A47" : "#091A14"));
+                    gd.setStroke(dp(1), Color.parseColor(isSel ? "#7CFF9B" : "#2F6B56"));
+                    gd.setCornerRadius(dp(16));
                     row.setBackground(gd);
                     row.setPadding(dp(10), dp(6), dp(8), dp(6));
                     LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -527,11 +527,11 @@ public class SettingsActivity extends Activity {
                     String tag = (isBn ? "[বাংলা" : "[EN") + (country.isEmpty() ? "] " : "-" + country + "] ")
                         + shortName + (v.isNetworkConnectionRequired() ? " • HD" : " • Offline");
                     lbl.setText(tag + (isSel && localActive ? " ✓" : ""));
-                    lbl.setTextColor(Color.parseColor("#E6F7FF"));
+                    lbl.setTextColor(Color.parseColor("#ECFDF5"));
                     lbl.setTextSize(12f);
                     row.addView(lbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-                    Button prev = makeActionBtn("▶", "#0D1528", "#00E5FF", "#00E5FF");
+                    Button prev = makeActionBtn("▶", "#10241B", "#7CFF9B", "#7CFF9B");
                     prev.setOnClickListener(x -> {
                         Intent svc = new Intent(this, PapyJarvisService.class);
                         svc.setAction(PapyJarvisService.ACTION_PREVIEW_LOCAL);
@@ -543,7 +543,7 @@ public class SettingsActivity extends Activity {
                     pLp.rightMargin = dp(6);
                     row.addView(prev, pLp);
 
-                    Button useBtn = makeActionBtn((isSel && localActive) ? "ACTIVE" : "USE", (isSel && localActive) ? "#00E5FF" : "#0D1528", "#00E5FF", (isSel && localActive) ? "#060A17" : "#00E5FF");
+                    Button useBtn = makeActionBtn((isSel && localActive) ? "ACTIVE" : "USE", (isSel && localActive) ? "#7CFF9B" : "#10241B", "#7CFF9B", (isSel && localActive) ? "#07110D" : "#7CFF9B");
                     useBtn.setOnClickListener(x -> {
                         if (isBn) PapyJarvisPrefs.setLocalBnVoice(this, v.getName());
                         else PapyJarvisPrefs.setLocalEnVoice(this, v.getName());
@@ -663,13 +663,13 @@ public class SettingsActivity extends Activity {
                 if (adbStatusTv == null) return;
                 if (RootShell.PRIV_ROOT.equals(mode)) {
                     adbStatusTv.setText("● ACTIVE: ROOT (uid=0)" + (shizuku ? " • Shizuku detected" : ""));
-                    adbStatusTv.setTextColor(Color.parseColor("#34D399"));
+                    adbStatusTv.setTextColor(Color.parseColor("#86EFAC"));
                 } else if (RootShell.PRIV_ADB.equals(mode)) {
                     adbStatusTv.setText("● ACTIVE: IN-APP ADB (uid=2000, port " + PapyJarvisPrefs.getAdbPort(this) + ")");
-                    adbStatusTv.setTextColor(Color.parseColor("#00E5FF"));
+                    adbStatusTv.setTextColor(Color.parseColor("#7CFF9B"));
                 } else {
                     adbStatusTv.setText("● LIMITED: NO ROOT / ADB NOT CONNECTED");
-                    adbStatusTv.setTextColor(Color.parseColor("#F59E0B"));
+                    adbStatusTv.setTextColor(Color.parseColor("#FCD34D"));
                 }
             });
         }).start();
@@ -678,7 +678,7 @@ public class SettingsActivity extends Activity {
     private void showAndroDiveDoctorDialog() {
         TextView tv = new TextView(this);
         tv.setText("Running AndroDive Doctor & Latency Bench...");
-        tv.setTextColor(Color.parseColor("#00E5FF"));
+        tv.setTextColor(Color.parseColor("#7CFF9B"));
         tv.setTextSize(12f);
         tv.setTypeface(Typeface.MONOSPACE);
         tv.setPadding(dp(18), dp(14), dp(18), dp(14));
@@ -708,7 +708,7 @@ public class SettingsActivity extends Activity {
             + "Wireless ADB is auto-detected (saved port or common ports) and auto-connects.\n"
             + "If not reachable, enable Wireless Debugging in Developer Options, then allow the prompt.\n"
             + "Optional: paste the pairing code shown in Developer Options and set the ADB port manually.");
-        info.setTextColor(Color.parseColor("#CBD5E1"));
+        info.setTextColor(Color.parseColor("#D7FBE8"));
         info.setTextSize(12.5f);
         box.addView(info);
 
@@ -716,13 +716,13 @@ public class SettingsActivity extends Activity {
         portEt.setInputType(InputType.TYPE_CLASS_NUMBER);
         int autoPort = AdbBridge.detectAdbPort(this);
         portEt.setText(String.valueOf(autoPort > 0 ? autoPort : PapyJarvisPrefs.getAdbPort(this)));
-        portEt.setTextColor(Color.parseColor("#E6F7FF"));
+        portEt.setTextColor(Color.parseColor("#ECFDF5"));
         portEt.setHint("ADB Port (default 5555)");
         portEt.setHintTextColor(Color.parseColor("#64748B"));
         GradientDrawable gd = new GradientDrawable();
-        gd.setColor(Color.parseColor("#070B16"));
-        gd.setStroke(dp(1), Color.parseColor("#1E3A5F"));
-        gd.setCornerRadius(dp(10));
+        gd.setColor(Color.parseColor("#091A14"));
+        gd.setStroke(dp(1), Color.parseColor("#2F6B56"));
+        gd.setCornerRadius(dp(16));
         portEt.setBackground(gd);
         portEt.setPadding(dp(12), dp(10), dp(12), dp(10));
         LinearLayout.LayoutParams pLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -732,12 +732,12 @@ public class SettingsActivity extends Activity {
         EditText pairEt = new EditText(this);
         pairEt.setInputType(InputType.TYPE_CLASS_TEXT);
         pairEt.setText(PapyJarvisPrefs.getAdbPairCode(this));
-        pairEt.setTextColor(Color.parseColor("#E6F7FF"));
+        pairEt.setTextColor(Color.parseColor("#ECFDF5"));
         pairEt.setHint("ADB Pairing Code (optional, from Developer Options)");
         pairEt.setHintTextColor(Color.parseColor("#64748B"));
         GradientDrawable gd2 = new GradientDrawable();
-        gd2.setColor(Color.parseColor("#070B16"));
-        gd2.setStroke(dp(1), Color.parseColor("#1E3A5F"));
+        gd2.setColor(Color.parseColor("#091A14"));
+        gd2.setStroke(dp(1), Color.parseColor("#2F6B56"));
         gd2.setCornerRadius(dp(10));
         pairEt.setBackground(gd2);
         pairEt.setPadding(dp(12), dp(10), dp(12), dp(10));
@@ -746,12 +746,12 @@ public class SettingsActivity extends Activity {
         box.addView(pairEt, pLp2);
 
         TextView resTv = new TextView(this);
-        resTv.setTextColor(Color.parseColor("#00E5FF"));
+        resTv.setTextColor(Color.parseColor("#7CFF9B"));
         resTv.setTextSize(12f);
         resTv.setPadding(0, dp(10), 0, 0);
         box.addView(resTv);
 
-        Button devBtn = makeActionBtn("OPEN DEVELOPER OPTIONS", "#0D1528", "#1E3A5F", "#00E5FF");
+        Button devBtn = makeActionBtn("OPEN DEVELOPER OPTIONS", "#10241B", "#2F6B56", "#7CFF9B");
         devBtn.setOnClickListener(v -> {
             try {
                 startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
@@ -785,12 +785,12 @@ public class SettingsActivity extends Activity {
                     : new RootShell.ExecResult(-1, "", "ADB not connected");
                 runOnUiThread(() -> {
                     if (r.exitCode == 0) {
-                        resTv.setTextColor(Color.parseColor("#34D399"));
+                        resTv.setTextColor(Color.parseColor("#86EFAC"));
                         resTv.setText("CONNECTED: " + r.stdout);
                         RootShell.invalidatePrivilegeCache();
                         refreshPrivilegeStatus();
                     } else {
-                        resTv.setTextColor(Color.parseColor("#F59E0B"));
+                        resTv.setTextColor(Color.parseColor("#FCD34D"));
                         resTv.setText("Failed: " + r.combined());
                     }
                 });
@@ -801,7 +801,7 @@ public class SettingsActivity extends Activity {
     private TextView addSubLabelRet(LinearLayout parent, String text) {
         TextView tv = new TextView(this);
         tv.setText(text);
-        tv.setTextColor(Color.parseColor("#94A3B8"));
+        tv.setTextColor(Color.parseColor("#9CC7B3"));
         tv.setTextSize(12f);
         tv.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
         tv.setPadding(0, dp(10), 0, dp(4));
@@ -812,16 +812,16 @@ public class SettingsActivity extends Activity {
     private EditText makeStyledField(String value, boolean isPassword) {
         EditText et = new EditText(this);
         et.setText(value);
-        et.setTextColor(Color.parseColor("#E6F7FF"));
+        et.setTextColor(Color.parseColor("#ECFDF5"));
         et.setTextSize(14f);
         et.setTypeface(Typeface.SANS_SERIF);
         if (isPassword) {
             et.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         }
         GradientDrawable gd = new GradientDrawable();
-        gd.setColor(Color.parseColor("#070B16"));
-        gd.setStroke(dp(1), Color.parseColor("#1E3A5F"));
-        gd.setCornerRadius(dp(10));
+        gd.setColor(Color.parseColor("#091A14"));
+        gd.setStroke(dp(1), Color.parseColor("#2F6B56"));
+        gd.setCornerRadius(dp(16));
         et.setBackground(gd);
         et.setPadding(dp(12), dp(10), dp(12), dp(10));
         return et;
@@ -839,9 +839,9 @@ public class SettingsActivity extends Activity {
             boolean active = p.equals(selectedProvider);
             Button chip = makeActionBtn(
                 PapyJarvisPrefs.getProviderLabel(p),
-                active ? "#00E5FF" : "#0D1528",
-                active ? "#00E5FF" : "#1E3A5F",
-                active ? "#060A17" : "#CBD5E1"
+                active ? "#7CFF9B" : "#10241B",
+                active ? "#7CFF9B" : "#2F6B56",
+                active ? "#07110D" : "#D7FBE8"
             );
             chip.setPadding(dp(12), 0, dp(12), 0);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));
@@ -872,7 +872,7 @@ public class SettingsActivity extends Activity {
         modelPresetsRow.removeAllViews();
         String[] presets = getPresetsForProvider(selectedProvider);
         for (String m : presets) {
-            Button mChip = makeActionBtn(m, "#070B16", "#1E3A5F", "#00E5FF");
+            Button mChip = makeActionBtn(m, "#091A14", "#2F6B56", "#7CFF9B");
             mChip.setTextSize(10.5f);
             mChip.setPadding(dp(10), 0, dp(10), 0);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(28));
