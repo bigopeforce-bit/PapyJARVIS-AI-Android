@@ -80,6 +80,11 @@ public class PapyJarvisService extends Service {
     private ToneGenerator toneGen;
     private final java.util.List<String> pendingDangerCommands = new ArrayList<>();
     private View dangerConfirmView;
+    private int pillStreamToken = 0;
+    private String retryCommand;
+    private boolean retryFromOverlay;
+    private int retryAttempts = 0;
+    private final Runnable retryTickRunnable = this::tickRetry;
 
     private void playWakeCue() {
         try {
@@ -92,6 +97,11 @@ public class PapyJarvisService extends Service {
                 toneGen.startTone(ToneGenerator.TONE_PROP_ACK, 120);
             }
         } catch (Throwable ignored) {}
+    }
+
+    private boolean isLowLatencyEngine() {
+        String e = PapyJarvisPrefs.getWakeEngine(this);
+        return PapyJarvisPrefs.WAKE_ENGINE_FAST.equals(e) || PapyJarvisPrefs.WAKE_ENGINE_OFFLINE.equals(e);
     }
 
     @Override
@@ -232,7 +242,7 @@ public class PapyJarvisService extends Service {
                 return;
             }
             if (PapyJarvisPrefs.WAKE_SCREEN_ON.equals(mode) && powerManager != null && !powerManager.isInteractive()) {
-                scheduleNextListen(PapyJarvisPrefs.WAKE_ENGINE_FAST.equals(PapyJarvisPrefs.getWakeEngine(PapyJarvisService.this)) ? 700 : 1500);
+                scheduleNextListen(isLowLatencyEngine() ? 700 : 1500);
                 return;
             }
         }
@@ -283,7 +293,7 @@ public class PapyJarvisService extends Service {
                         awaitingCommandAfterWake = false;
                         showStatusPill("Didn't catch that. Say \"Hey Papy\" again.", "#FFB020", 2500);
                     }
-                    scheduleNextListen(error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ? 700 : (PapyJarvisPrefs.WAKE_ENGINE_FAST.equals(PapyJarvisPrefs.getWakeEngine(PapyJarvisService.this)) ? 250 : 700));
+                    scheduleNextListen(error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ? 700 : (isLowLatencyEngine() ? 250 : 700));
                 }
 
                 @Override
@@ -332,6 +342,9 @@ public class PapyJarvisService extends Service {
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
             intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+            if (PapyJarvisPrefs.WAKE_ENGINE_OFFLINE.equals(PapyJarvisPrefs.getWakeEngine(this))) {
+                intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+            }
             String lang = PapyJarvisPrefs.getVoiceLang(this);
             if (!"auto".equals(lang)) {
                 intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
@@ -364,7 +377,7 @@ public class PapyJarvisService extends Service {
                 emitEvent("PAPYJARVIS", "Yes, Sir.");
                 showStatusPill("Yes, Sir. Listening...", "#7CFF9B", 0);
                 setOrbColor("#00FF9D");
-                scheduleNextListen(PapyJarvisPrefs.WAKE_ENGINE_FAST.equals(PapyJarvisPrefs.getWakeEngine(PapyJarvisService.this)) ? 450 : 900);
+                scheduleNextListen(isLowLatencyEngine() ? 450 : 900);
                 return;
             }
             if (cmd.isEmpty()) { scheduleNextListen(500); return; }
@@ -372,7 +385,7 @@ public class PapyJarvisService extends Service {
             showStatusPill("You said: " + cmd, "#38BDF8", 0);
             setOrbColor("#38BDF8");
             processCommandInBackground(cmd, false);
-            scheduleNextListen(PapyJarvisPrefs.WAKE_ENGINE_FAST.equals(PapyJarvisPrefs.getWakeEngine(PapyJarvisService.this)) ? 700 : 1500);
+            scheduleNextListen(isLowLatencyEngine() ? 700 : 1500);
             return;
         }
 
@@ -386,17 +399,17 @@ public class PapyJarvisService extends Service {
                 emitEvent("PAPYJARVIS", "Yes, Sir.");
                 showStatusPill("Yes, Sir. Listening...", "#7CFF9B", 0);
                 setOrbColor("#00FF9D");
-                scheduleNextListen(PapyJarvisPrefs.WAKE_ENGINE_FAST.equals(PapyJarvisPrefs.getWakeEngine(PapyJarvisService.this)) ? 450 : 900);
+                scheduleNextListen(isLowLatencyEngine() ? 450 : 900);
             } else {
                 emitEvent("USER", remainder);
                 showStatusPill("You said: " + remainder, "#38BDF8", 0);
                 setOrbColor("#38BDF8");
                 processCommandInBackground(remainder, false);
-                scheduleNextListen(PapyJarvisPrefs.WAKE_ENGINE_FAST.equals(PapyJarvisPrefs.getWakeEngine(PapyJarvisService.this)) ? 700 : 1500);
+                scheduleNextListen(isLowLatencyEngine() ? 700 : 1500);
             }
         } else {
             // no wake word; keep listening quietly
-            scheduleNextListen(PapyJarvisPrefs.WAKE_ENGINE_FAST.equals(PapyJarvisPrefs.getWakeEngine(PapyJarvisService.this)) ? 180 : 400);
+            scheduleNextListen(isLowLatencyEngine() ? 180 : 400);
         }
     }
 
@@ -468,7 +481,7 @@ public class PapyJarvisService extends Service {
                 PapyJarvisPrefs.setVoiceLang(this, langCmd);
                 emitEvent("SYSTEM", "Language set to " + langCmd);
                 speak("Language set to " + langCmd + ".");
-                scheduleNextListen(PapyJarvisPrefs.WAKE_ENGINE_FAST.equals(PapyJarvisPrefs.getWakeEngine(PapyJarvisService.this)) ? 700 : 1500);
+                scheduleNextListen(isLowLatencyEngine() ? 700 : 1500);
                 return;
             }
             String offline = RootShell.tryOfflineCommand(this, cmdText);
@@ -520,13 +533,72 @@ public class PapyJarvisService extends Service {
             String outMsg = fullReply.toString();
             emitEvent("PAPYJARVIS", outMsg);
             final String reply = resp.reply;
+            final boolean fromOv = fromOverlay;
             mainHandler.post(() -> {
                 setOrbColor("#00F0FF");
-                showStatusPill("Papy: " + reply, "#7CFF9B", 7000);
+                streamReply("Papy: " + reply);
                 appendQuickBoxOutput("PAPYJARVIS: " + outMsg);
             });
             if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(reply);
+            if (isRateLimitReply(reply) && retryAttempts < 2) {
+                retryCommand = cmdText;
+                retryFromOverlay = fromOv;
+                mainHandler.post(this::startRetryCountdown);
+            }
         }).start();
+    }
+
+    private boolean isRateLimitReply(String reply) {
+        if (reply == null) return false;
+        String r = reply.toLowerCase(Locale.ROOT);
+        return r.contains("rate limited") || r.contains("429") || r.contains("402") || r.contains("free_limit");
+    }
+
+    /** Show a reply word-by-word in the overlay for a live, streamed feel. */
+    private void streamReply(String full) {
+        final int token = ++pillStreamToken;
+        String[] words = full.split(" ");
+        StringBuilder sb = new StringBuilder();
+        mainHandler.post(() -> showStatusPill(words.length > 0 ? words[0] : full, "#7CFF9B", 0));
+        for (int i = 1; i < words.length; i++) {
+            final String w = words[i];
+            final boolean last = i == words.length - 1;
+            mainHandler.postDelayed(() -> {
+                if (token != pillStreamToken) return;
+                String cur = statusPillView != null && statusPillView.getText() != null ? statusPillView.getText().toString() : "";
+                showStatusPill(cur + " " + w, "#7CFF9B", last ? 7000 : 0);
+            }, i * 55L);
+        }
+    }
+
+    private void startRetryCountdown() {
+        if (retryCommand == null) return;
+        retryAttempts++;
+        final int attempt = retryAttempts;
+        final int[] left = {45};
+        mainHandler.removeCallbacks(retryTickRunnable);
+        mainHandler.post(retryTickRunnable);
+        PapyJarvisPrefs.appendActionLog(this, "RETRY: rate limited, attempt " + attempt + " in 45s");
+        retrySecondsRef = left;
+    }
+
+    private int[] retrySecondsRef;
+
+    private void tickRetry() {
+        if (retryCommand == null || retrySecondsRef == null) return;
+        int left = retrySecondsRef[0];
+        if (left <= 0) {
+            String cmd = retryCommand;
+            boolean ov = retryFromOverlay;
+            retryCommand = null;
+            retrySecondsRef = null;
+            showStatusPill("Retrying, Sir...", "#38BDF8", 0);
+            processCommandInBackground(cmd, ov);
+            return;
+        }
+        showStatusPill("Rate limited, Sir. Retrying in " + left + "s...", "#FFB020", 0);
+        retrySecondsRef[0] = left - 1;
+        mainHandler.postDelayed(retryTickRunnable, 1000);
     }
 
     private void confirmDangerousCommands() {

@@ -27,6 +27,7 @@ public final class PapyJarvisPrefs {
 
     public static final String WAKE_ENGINE_SPEECH = "SPEECH";
     public static final String WAKE_ENGINE_FAST = "FAST";
+    public static final String WAKE_ENGINE_OFFLINE = "OFFLINE";
 
     public static final String AI_FREE = "FREE";
     public static final String AI_KILO_FREE = "KILO_FREE";

@@ -34,7 +34,7 @@ import java.util.Locale;
 public class SettingsActivity extends Activity {
     private static final int REQ_NOTIF = 101;
     private static final int REQ_MIC = 102;
-    private RadioButton rbWakeFastField, rbWakeSpeechField;
+    private RadioButton rbWakeFastField, rbWakeSpeechField, rbWakeOfflineField;
     private Switch wakeHapticField, wakeBeepField;
     private EditText quickActionsEtField, routineMorningEtField, routineNightEtField, routineWifiEtField, routineBtEtField;
     private Switch wifiRoutineSwField, btRoutineSwField;
@@ -222,11 +222,15 @@ public class SettingsActivity extends Activity {
         RadioGroup wakeEngineGroup = new RadioGroup(this);
         rbWakeFastField = makeRadio("Fast Wake (lower delay, more battery)");
         rbWakeSpeechField = makeRadio("Standard Wake (SpeechRecognizer)");
+        rbWakeOfflineField = makeRadio("Offline Wake (on-device, no network)");
         wakeEngineGroup.addView(rbWakeFastField);
         wakeEngineGroup.addView(rbWakeSpeechField);
+        wakeEngineGroup.addView(rbWakeOfflineField);
         cRel.addView(wakeEngineGroup);
         String we = PapyJarvisPrefs.getWakeEngine(this);
-        if (PapyJarvisPrefs.WAKE_ENGINE_SPEECH.equals(we)) rbWakeSpeechField.setChecked(true); else rbWakeFastField.setChecked(true);
+        if (PapyJarvisPrefs.WAKE_ENGINE_SPEECH.equals(we)) rbWakeSpeechField.setChecked(true);
+        else if (PapyJarvisPrefs.WAKE_ENGINE_OFFLINE.equals(we)) rbWakeOfflineField.setChecked(true);
+        else rbWakeFastField.setChecked(true);
 
         wakeHapticField = addSwitch(cRel, "Vibrate on wake word", PapyJarvisPrefs.isWakeHapticEnabled(this));
         wakeBeepField = addSwitch(cRel, "Beep on wake word", PapyJarvisPrefs.isWakeBeepEnabled(this));
@@ -695,7 +699,9 @@ public class SettingsActivity extends Activity {
         else AndroDiveMcpServer.stop();
 
         PapyJarvisPrefs.setAppearanceTheme(this, rbThemeSolid.isChecked() ? PapyJarvisPrefs.THEME_SOLID : PapyJarvisPrefs.THEME_GLASS);
-        PapyJarvisPrefs.setWakeEngine(this, rbWakeSpeechField.isChecked() ? PapyJarvisPrefs.WAKE_ENGINE_SPEECH : PapyJarvisPrefs.WAKE_ENGINE_FAST);
+        PapyJarvisPrefs.setWakeEngine(this, rbWakeOfflineField.isChecked()
+            ? PapyJarvisPrefs.WAKE_ENGINE_OFFLINE
+            : (rbWakeSpeechField.isChecked() ? PapyJarvisPrefs.WAKE_ENGINE_SPEECH : PapyJarvisPrefs.WAKE_ENGINE_FAST));
         PapyJarvisPrefs.setWakeHapticEnabled(this, wakeHapticField.isChecked());
         PapyJarvisPrefs.setWakeBeepEnabled(this, wakeBeepField.isChecked());
         PapyJarvisPrefs.setQuickActions(this, quickActionsEtField.getText().toString());
