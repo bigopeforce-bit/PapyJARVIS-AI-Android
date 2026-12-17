@@ -34,6 +34,14 @@ public final class DeviceActions {
                 ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putBoolean("battery_watch", false).apply();
                 return "Low battery alerts disabled, Sir.";
             }
+            if (c.equals("enable auto driving mode") || c.equals("driving mode auto on")) {
+                ctx.getSharedPreferences("papy_modes", Context.MODE_PRIVATE).edit().putBoolean("driving_auto", true).apply();
+                return "Auto driving mode enabled, Sir. I'll switch on when you're moving fast.";
+            }
+            if (c.equals("disable auto driving mode") || c.equals("driving mode auto off")) {
+                ctx.getSharedPreferences("papy_modes", Context.MODE_PRIVATE).edit().putBoolean("driving_auto", false).apply();
+                return "Auto driving mode disabled, Sir.";
+            }
         } catch (Throwable t) {
             return "Action failed: " + t.getMessage();
         }

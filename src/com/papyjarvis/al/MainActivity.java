@@ -562,6 +562,7 @@ public class MainActivity extends Activity {
             if (offline == null) offline = ScreenshotBridge.handleCommand(this, text);
             if (offline == null) offline = WeatherTrigger.handleCommand(this, text);
             if (offline == null) offline = DeviceActions.handleCommand(this, text);
+            if (offline == null) offline = FocusSchedule.handleCommand(this, text);
             }
             if (offline != null) {
                 if (offline.startsWith("OPEN_URL:")) {

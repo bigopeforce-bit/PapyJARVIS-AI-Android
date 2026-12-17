@@ -590,6 +590,7 @@ public class PapyJarvisService extends Service {
             if (offline == null) offline = ScreenshotBridge.handleCommand(this, cmdText);
             if (offline == null) offline = WeatherTrigger.handleCommand(this, cmdText);
             if (offline == null) offline = DeviceActions.handleCommand(this, cmdText);
+            if (offline == null) offline = FocusSchedule.handleCommand(this, cmdText);
             if (offline != null) {
                 String handled = offline;
                 if (handled.startsWith("OPEN_URL:")) {
@@ -748,6 +749,7 @@ public class PapyJarvisService extends Service {
 
     private void checkLocationRoutine() {
         try {
+            FocusSchedule.check(this);
             String res = LocationRoutines.check(this);
             if (res != null && !res.isEmpty()) {
                 PapyJarvisPrefs.appendActionLog(this, "LOCATION: " + res);
@@ -757,6 +759,32 @@ public class PapyJarvisService extends Service {
                     if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(res);
                 });
             }
+            // GPS-based driving mode auto-toggle (best-effort via speed)
+            try {
+                android.location.LocationManager lm = (android.location.LocationManager) getSystemService(Context.LOCATION_SERVICE);
+                if (lm != null && (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                        || checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED)) {
+                    android.location.Location best = null;
+                    for (String prov : lm.getProviders(true)) {
+                        try { android.location.Location l = lm.getLastKnownLocation(prov); if (l != null && (best == null || l.getTime() > best.getTime())) best = l; } catch (Throwable ignored) {}
+                    }
+                    if (best != null && best.hasSpeed()) {
+                        float kmh = best.getSpeed() * 3.6f;
+                        android.content.SharedPreferences msp = getSharedPreferences("papy_modes", Context.MODE_PRIVATE);
+                        boolean driving = msp.getBoolean("driving", false);
+                        boolean auto = msp.getBoolean("driving_auto", true);
+                        if (auto && !driving && kmh > 25f) {
+                            msp.edit().putBoolean("driving", true).putBoolean("driving_auto_active", true).apply();
+                            RootShell.exec("settings put global zen_mode 1 2>/dev/null", 2000);
+                            mainHandler.post(() -> { showStatusPill("Papy: Driving mode on (speed " + (int)kmh + " km/h)", "#38BDF8", 5000); if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak("Driving mode on, Sir."); });
+                        } else if (auto && driving && msp.getBoolean("driving_auto_active", false) && kmh < 8f) {
+                            msp.edit().putBoolean("driving", false).putBoolean("driving_auto_active", false).apply();
+                            RootShell.exec("settings put global zen_mode 0 2>/dev/null", 2000);
+                            mainHandler.post(() -> { showStatusPill("Papy: Driving mode off", "#7CFF9B", 4000); if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak("Driving mode off, Sir."); });
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {}
             String briefing = Briefings.check(this);
             if (briefing != null && !briefing.isEmpty()) {
                 PapyJarvisPrefs.appendActionLog(this, "BRIEFING: " + briefing);
@@ -769,10 +797,18 @@ public class PapyJarvisService extends Service {
             String timer = TimerReminder.check(this);
             if (timer != null && !timer.isEmpty()) {
                 PapyJarvisPrefs.appendActionLog(this, "TIMER: " + timer);
+                final String tmsg = timer;
                 mainHandler.post(() -> {
                     setOrbColor("#F59E0B");
-                    showStatusPill("Papy: " + timer, "#F59E0B", 9000);
-                    if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(timer);
+                    // If it's a scheduled action, execute it (RUN: prefix)
+                    if (tmsg.startsWith("RUN:")) {
+                        String action = tmsg.substring(4).trim();
+                        showStatusPill("Papy: running scheduled action", "#F59E0B", 5000);
+                        processCommandInBackground(action, false);
+                    } else {
+                        showStatusPill("Papy: " + tmsg, "#F59E0B", 9000);
+                        if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(tmsg);
+                    }
                 });
             }
             String weather = WeatherTrigger.check(this);

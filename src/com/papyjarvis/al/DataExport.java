@@ -33,6 +33,20 @@ public final class DataExport {
                 ctx.getSharedPreferences("papy_notes", Context.MODE_PRIVATE).edit().clear().apply();
                 return "Journal wiped, Sir.";
             }
+            if (c.equals("export wake model") || c.equals("export my wake model")) {
+                android.content.SharedPreferences sp = ctx.getSharedPreferences("papy_wake_model", Context.MODE_PRIVATE);
+                if (sp.getAll().isEmpty()) return "No wake model to export, Sir.";
+                StringBuilder sb = new StringBuilder();
+                for (String k : sp.getAll().keySet()) sb.append(k).append(": ").append(String.valueOf(sp.getAll().get(k))).append("\n\n");
+                java.io.File out = new java.io.File(ctx.getExternalFilesDir(null), "papy_wake_model_export.txt");
+                java.io.FileOutputStream fos = new java.io.FileOutputStream(out);
+                try { fos.write(sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)); } finally { try { fos.close(); } catch (Throwable ignored) {} }
+                return "Wake model exported to " + out.getAbsolutePath();
+            }
+            if (c.equals("wipe wake model") || c.equals("clear wake model") || c.equals("delete wake model")) {
+                LocalWakeEngine.clear(ctx);
+                return "Wake model wiped, Sir.";
+            }
         } catch (Throwable t) {
             return "Data export failed: " + t.getMessage();
         }

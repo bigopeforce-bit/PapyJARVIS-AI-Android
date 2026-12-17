@@ -61,6 +61,21 @@ public final class TimerReminder {
                 add(ctx, due, text, "daily@" + h + ":" + m);
                 return "Daily reminder set for " + fmtTime(h, m) + ": " + text + ", Sir.";
             }
+            // daily action: "every day at 7am run <command>"
+            Matcher da = Pattern.compile("^every day at ([0-9]{1,2})(?::([0-9]{2}))?\\s*(am|pm)?[, ]+(?:run|do|execute) (.+)$", Pattern.CASE_INSENSITIVE).matcher(c);
+            if (da.find()) {
+                int h = Integer.parseInt(da.group(1));
+                int m = da.group(2) != null ? Integer.parseInt(da.group(2)) : 0;
+                String ap = da.group(3);
+                String action = da.group(4).trim();
+                if (ap != null) {
+                    if (ap.equalsIgnoreCase("pm") && h < 12) h += 12;
+                    if (ap.equalsIgnoreCase("am") && h == 12) h = 0;
+                }
+                long due = nextTimeMillis(h, m);
+                add(ctx, due, "RUN:" + action, "daily@" + h + ":" + m);
+                return "Daily action scheduled for " + fmtTime(h, m) + ": " + action + ", Sir.";
+            }
             if (lc.equals("list timers") || lc.equals("list reminders") || lc.equals("show timers") || lc.equals("show reminders")) {
                 List<String> lines = read(ctx);
                 if (lines.isEmpty()) return "No timers or reminders, Sir.";
@@ -121,7 +136,13 @@ public final class TimerReminder {
             }
             if (changed) write(ctx, keep);
             if (dueMsgs.isEmpty()) return null;
-            if (dueMsgs.size() == 1) return "Reminder: " + dueMsgs.get(0) + ", Sir.";
+            // If a single scheduled action (RUN:...), return it raw for the service to execute
+            if (dueMsgs.size() == 1) {
+                String m = dueMsgs.get(0);
+                if (m != null && m.startsWith("RUN:")) return m;
+                return "Reminder: " + m + ", Sir.";
+            }
+            // mixed: execute none automatically, just report
             StringBuilder sb = new StringBuilder("Reminders due, Sir:\n");
             for (String m : dueMsgs) sb.append("- ").append(m).append('\n');
             return sb.toString().trim();
