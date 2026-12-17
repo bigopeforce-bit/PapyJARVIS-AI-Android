@@ -34,10 +34,10 @@ import java.util.Locale;
 public class SettingsActivity extends Activity {
     private static final int REQ_NOTIF = 101;
     private static final int REQ_MIC = 102;
-    private RadioButton rbWakeFastField, rbWakeSpeechField, rbWakeOfflineField;
+    private RadioButton rbWakeFastField, rbWakeSpeechField, rbWakeOfflineField, rbWakeCustomField;
     private Switch wakeHapticField, wakeBeepField;
     private EditText quickActionsEtField, routineMorningEtField, routineNightEtField, routineWifiEtField, routineBtEtField;
-    private Switch wifiRoutineSwField, btRoutineSwField;
+    private Switch wifiRoutineSwField, btRoutineSwField, batteryAwareSwField, offlineTtsSwField, headsetSwField, secureConfirmSwField;
 
     private EditText apiKeyEt, modelEt, callNameEt, pinEt, phraseEt, customUrlEt, wakeWordEt, uiLangEt;
     private RadioGroup voiceGroup, engineGroup, pitchGroup, langGroup, wakeGroup, doubleTapGroup, execGroup;
@@ -223,13 +223,16 @@ public class SettingsActivity extends Activity {
         rbWakeFastField = makeRadio("Fast Wake (lower delay, more battery)");
         rbWakeSpeechField = makeRadio("Standard Wake (SpeechRecognizer)");
         rbWakeOfflineField = makeRadio("Offline Wake (on-device, no network)");
+        rbWakeCustomField = makeRadio("Custom Wake (train your own phrase, fully offline)");
         wakeEngineGroup.addView(rbWakeFastField);
         wakeEngineGroup.addView(rbWakeSpeechField);
         wakeEngineGroup.addView(rbWakeOfflineField);
+        wakeEngineGroup.addView(rbWakeCustomField);
         cRel.addView(wakeEngineGroup);
         String we = PapyJarvisPrefs.getWakeEngine(this);
         if (PapyJarvisPrefs.WAKE_ENGINE_SPEECH.equals(we)) rbWakeSpeechField.setChecked(true);
         else if (PapyJarvisPrefs.WAKE_ENGINE_OFFLINE.equals(we)) rbWakeOfflineField.setChecked(true);
+        else if (PapyJarvisPrefs.WAKE_ENGINE_CUSTOM.equals(we)) rbWakeCustomField.setChecked(true);
         else rbWakeFastField.setChecked(true);
 
         wakeHapticField = addSwitch(cRel, "Vibrate on wake word", PapyJarvisPrefs.isWakeHapticEnabled(this));
@@ -244,6 +247,10 @@ public class SettingsActivity extends Activity {
         routineWifiEtField = addField(cRel, "Wi-Fi Routine", PapyJarvisPrefs.getRoutineWifi(this), false);
         wifiRoutineSwField = addSwitch(cRel, "Run Wi-Fi routine when Wi-Fi connects", PapyJarvisPrefs.isWifiRoutineEnabled(this));
         btRoutineSwField = addSwitch(cRel, "Run Bluetooth routine when Bluetooth turns on", PapyJarvisPrefs.isBtRoutineEnabled(this));
+        batteryAwareSwField = addSwitch(cRel, "Battery-aware wake (slow down when low)", PapyJarvisPrefs.isBatteryAwareWake(this));
+        offlineTtsSwField = addSwitch(cRel, "Use offline TTS voice only", PapyJarvisPrefs.isOfflineTtsPreferred(this));
+        headsetSwField = addSwitch(cRel, "Headset button starts voice", PapyJarvisPrefs.isHeadsetTriggerEnabled(this));
+        secureConfirmSwField = addSwitch(cRel, "Require device unlock for dangerous commands", PapyJarvisPrefs.isSecureConfirmEnabled(this));
         routineBtEtField = addField(cRel, "Bluetooth Routine", PapyJarvisPrefs.getRoutineBt(this), false);
 
         Button diagBtn = makeActionBtn("RUN DIAGNOSTICS / HEALTH CHECK", glassTheme ? "#2A16352B" : "#10241B", "#7CFF9B", "#A7F3D0");
@@ -252,6 +259,18 @@ public class SettingsActivity extends Activity {
         Button logBtn = makeActionBtn("VIEW ACTION LOG", glassTheme ? "#2A16352B" : "#10241B", "#FDE68A", "#FDE68A");
         logBtn.setOnClickListener(v -> showActionLogDialog());
         cRel.addView(logBtn, btnLp(dp(8)));
+        Button trainWakeBtn = makeActionBtn("TRAIN CUSTOM WAKE WORD", glassTheme ? "#2A16352B" : "#10241B", "#FDE68A", "#FDE68A");
+        trainWakeBtn.setOnClickListener(v -> trainCustomWake());
+        cRel.addView(trainWakeBtn, btnLp(dp(8)));
+        Button privacyBtn = makeActionBtn("PRIVACY / EXPORT / WIPE DATA", glassTheme ? "#2A16352B" : "#10241B", "#7CFF9B", "#FECACA");
+        privacyBtn.setOnClickListener(v -> showPrivacyDialog());
+        cRel.addView(privacyBtn, btnLp(dp(8)));
+        Button pluginsBtn = makeActionBtn("MANAGE VOICE PLUGINS", glassTheme ? "#2A16352B" : "#10241B", "#7CFF9B", "#FDE68A");
+        pluginsBtn.setOnClickListener(v -> showPluginsDialog());
+        cRel.addView(pluginsBtn, btnLp(dp(8)));
+        Button homeBtn = makeActionBtn("SMART HOME (HOME ASSISTANT)", glassTheme ? "#2A16352B" : "#10241B", "#7CFF9B", "#7CFF9B");
+        homeBtn.setOnClickListener(v -> showSmartHomeDialog());
+        cRel.addView(homeBtn, btnLp(dp(8)));
 
         // Card 1.9: Appearance
         LinearLayout cAppearance = makeCard(root, "APPEARANCE");
@@ -699,7 +718,8 @@ public class SettingsActivity extends Activity {
         else AndroDiveMcpServer.stop();
 
         PapyJarvisPrefs.setAppearanceTheme(this, rbThemeSolid.isChecked() ? PapyJarvisPrefs.THEME_SOLID : PapyJarvisPrefs.THEME_GLASS);
-        PapyJarvisPrefs.setWakeEngine(this, rbWakeOfflineField.isChecked()
+        PapyJarvisPrefs.setWakeEngine(this, rbWakeCustomField.isChecked()
+            ? PapyJarvisPrefs.WAKE_ENGINE_CUSTOM : rbWakeOfflineField.isChecked()
             ? PapyJarvisPrefs.WAKE_ENGINE_OFFLINE
             : (rbWakeSpeechField.isChecked() ? PapyJarvisPrefs.WAKE_ENGINE_SPEECH : PapyJarvisPrefs.WAKE_ENGINE_FAST));
         PapyJarvisPrefs.setWakeHapticEnabled(this, wakeHapticField.isChecked());
@@ -710,6 +730,10 @@ public class SettingsActivity extends Activity {
         PapyJarvisPrefs.setRoutineWifi(this, routineWifiEtField.getText().toString());
         PapyJarvisPrefs.setWifiRoutineEnabled(this, wifiRoutineSwField.isChecked());
         PapyJarvisPrefs.setBtRoutineEnabled(this, btRoutineSwField.isChecked());
+        PapyJarvisPrefs.setBatteryAwareWake(this, batteryAwareSwField.isChecked());
+        PapyJarvisPrefs.setOfflineTtsPreferred(this, offlineTtsSwField.isChecked());
+        PapyJarvisPrefs.setHeadsetTriggerEnabled(this, headsetSwField.isChecked());
+        PapyJarvisPrefs.setSecureConfirmEnabled(this, secureConfirmSwField.isChecked());
         PapyJarvisPrefs.setRoutineBt(this, routineBtEtField.getText().toString());
 
         if (orbSwitch.isChecked() && !Settings.canDrawOverlays(this)) {
@@ -824,6 +848,115 @@ public class SettingsActivity extends Activity {
             .setNegativeButton("CLEAR", (d,w) -> { PapyJarvisPrefs.clearActionLog(this); Toast.makeText(this,"Log cleared",Toast.LENGTH_SHORT).show(); })
             .show();
     }
+    private void trainCustomWake() {
+        final EditText et = new EditText(this);
+        et.setHint("Phrase, e.g. hey papy");
+        et.setText(PapyJarvisPrefs.getWakeWord(this));
+        new AlertDialog.Builder(this).setTitle("Train Custom Wake Word")
+            .setMessage("Speak the phrase clearly for 3 seconds after tapping TRAIN. Keep quiet for 1 second before starting.")
+            .setView(et)
+            .setPositiveButton("TRAIN", (d, w) -> {
+                String phrase = et.getText().toString().trim();
+                if (phrase.isEmpty()) { Toast.makeText(this, "Enter a phrase first", Toast.LENGTH_SHORT).show(); return; }
+                if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 102);
+                    Toast.makeText(this, "Grant mic permission, then tap TRAIN again", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                Toast.makeText(this, "Listening... say: " + phrase, Toast.LENGTH_LONG).show();
+                new Thread(() -> {
+                    try {
+                        boolean ok = LocalWakeEngine.train(this, phrase, 3000);
+                        runOnUiThread(() -> {
+                            Toast.makeText(this, ok ? "Wake word trained: " + phrase : "Training failed", Toast.LENGTH_LONG).show();
+                            if (ok) rbWakeCustomField.setChecked(true);
+                        });
+                    } catch (Throwable t) {
+                        runOnUiThread(() -> Toast.makeText(this, "Training error: " + t.getMessage(), Toast.LENGTH_LONG).show());
+                    }
+                }).start();
+            })
+            .setNegativeButton("CLEAR", (d, w) -> { LocalWakeEngine.clear(this); Toast.makeText(this, "Custom wake cleared", Toast.LENGTH_SHORT).show(); })
+            .setNeutralButton("CANCEL", null).show();
+    }
+
+    private void showPrivacyDialog() {
+        String summary = PrivacyManager.exportSummary(this);
+        TextView tv = new TextView(this);
+        tv.setText(summary);
+        tv.setTextIsSelectable(true);
+        tv.setTextSize(10f);
+        tv.setTypeface(Typeface.MONOSPACE);
+        ScrollView sv = new ScrollView(this); sv.addView(tv);
+        new AlertDialog.Builder(this).setTitle("Privacy / Stored Data")
+            .setView(sv)
+            .setPositiveButton("SHARE EXPORT", (d, w) -> {
+                android.content.Intent si = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                si.setType("text/plain");
+                si.putExtra(android.content.Intent.EXTRA_TEXT, summary);
+                startActivity(android.content.Intent.createChooser(si, "Export PapyJARVIS data"));
+            })
+            .setNegativeButton("WIPE ALL", (d, w) -> {
+                PrivacyManager.wipeAll(this);
+                Toast.makeText(this, "All local data wiped", Toast.LENGTH_LONG).show();
+            })
+            .setNeutralButton("CLOSE", null).show();
+    }
+
+    private void showPluginsDialog() {
+        String list = PluginEngine.listPlugins(this);
+        TextView tv = new TextView(this);
+        tv.setText(list);
+        tv.setTextColor(Color.parseColor("#A7F3D0"));
+        tv.setTextSize(11f);
+        tv.setTypeface(Typeface.MONOSPACE);
+        tv.setTextIsSelectable(true);
+        ScrollView sv = new ScrollView(this); sv.addView(tv);
+        new AlertDialog.Builder(this).setTitle("Voice Plugins")
+            .setMessage("Add: trigger phrase | shell command. Say the trigger to run it.")
+            .setView(sv)
+            .setPositiveButton("ADD", (d, w) -> {
+                EditText trig = new EditText(this); trig.setHint("trigger phrase");
+                EditText cmd = new EditText(this); cmd.setHint("shell command");
+                LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL);
+                box.addView(trig); box.addView(cmd);
+                new AlertDialog.Builder(this).setTitle("New Plugin").setView(box)
+                    .setPositiveButton("SAVE", (d2, w2) -> {
+                        boolean ok = PluginEngine.addPlugin(this, trig.getText().toString(), cmd.getText().toString());
+                        Toast.makeText(this, ok ? "Plugin saved" : "Rejected (invalid/refused command)", Toast.LENGTH_SHORT).show();
+                    }).setNegativeButton("CANCEL", null).show();
+            })
+            .setNegativeButton("REMOVE", (d, w) -> {
+                EditText trig = new EditText(this); trig.setHint("trigger phrase to remove");
+                new AlertDialog.Builder(this).setTitle("Remove Plugin").setView(trig)
+                    .setPositiveButton("REMOVE", (d2, w2) -> Toast.makeText(this,
+                        PluginEngine.removePlugin(this, trig.getText().toString()) ? "Removed" : "Not found", Toast.LENGTH_SHORT).show())
+                    .setNegativeButton("CANCEL", null).show();
+            })
+            .setNeutralButton("CLOSE", null).show();
+    }
+
+    private void showSmartHomeDialog() {
+        android.content.SharedPreferences sp = getSharedPreferences("papy_smarthome", MODE_PRIVATE);
+        EditText url = new EditText(this); url.setHint("http://192.168.1.10:8123");
+        url.setText(sp.getString("ha_url", ""));
+        EditText token = new EditText(this); token.setHint("Long-lived access token");
+        token.setText(sp.getString("ha_token", ""));
+        EditText entity = new EditText(this); entity.setHint("Default entity (e.g. light.living_room)");
+        entity.setText(sp.getString("entity", ""));
+        LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL);
+        box.addView(url); box.addView(token); box.addView(entity);
+        new AlertDialog.Builder(this).setTitle("Smart Home - Home Assistant")
+            .setMessage("Use a local IP and a long-lived token. Try: 'turn on the living room lights'.")
+            .setView(box)
+            .setPositiveButton("SAVE", (d, w) -> {
+                SmartHomeBridge.configure(this, url.getText().toString().trim(), token.getText().toString().trim());
+                sp.edit().putString("entity", entity.getText().toString().trim()).apply();
+                Toast.makeText(this, "Smart home saved", Toast.LENGTH_SHORT).show();
+            })
+            .setNegativeButton("CANCEL", null).show();
+    }
+
     private void showAdbSetupDialog() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);

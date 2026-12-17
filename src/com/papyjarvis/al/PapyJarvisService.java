@@ -52,6 +52,7 @@ public class PapyJarvisService extends Service {
     public static final String ACTION_CONFIRM_DANGEROUS = "com.papyjarvis.al.ACTION_CONFIRM_DANGEROUS";
     public static final String ACTION_CANCEL_DANGEROUS = "com.papyjarvis.al.ACTION_CANCEL_DANGEROUS";
     public static final String ACTION_STOP_AGENT = "com.papyjarvis.al.ACTION_STOP_AGENT";
+    public static final String ACTION_HEADSET_TOGGLE = "com.papyjarvis.al.ACTION_HEADSET_TOGGLE";
     public static final String ACTION_EVENT = "com.papyjarvis.al.EVENT";
     public static final String EXTRA_TEXT = "text";
     public static final String EXTRA_VOICE_NAME = "voice_name";
@@ -99,6 +100,19 @@ public class PapyJarvisService extends Service {
         } catch (Throwable ignored) {}
     }
 
+    private void syncHeadsetTrigger() {
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am == null) return;
+            android.content.ComponentName cn = new android.content.ComponentName(this, HeadsetButtonReceiver.class);
+            if (PapyJarvisPrefs.isHeadsetTriggerEnabled(this)) {
+                am.registerMediaButtonEventReceiver(cn);
+            } else {
+                try { am.unregisterMediaButtonEventReceiver(cn); } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
     private boolean isLowLatencyEngine() {
         String e = PapyJarvisPrefs.getWakeEngine(this);
         return PapyJarvisPrefs.WAKE_ENGINE_FAST.equals(e) || PapyJarvisPrefs.WAKE_ENGINE_OFFLINE.equals(e);
@@ -124,6 +138,7 @@ public class PapyJarvisService extends Service {
             mainHandler.post(() -> showAndroDiveConfirmOverlay(title, detail, decision, latch))
         );
         syncAndroDiveMcp();
+        syncHeadsetTrigger();
 
         tts = new TextToSpeech(this, status -> {
             if (status == TextToSpeech.SUCCESS) {
@@ -133,7 +148,8 @@ public class PapyJarvisService extends Service {
                 }
                 try {
                     for (android.speech.tts.Voice v : tts.getVoices()) {
-                        if (v.getLocale().getLanguage().equals("en") && !v.isNetworkConnectionRequired()
+                        boolean offlineOk = !PapyJarvisPrefs.isOfflineTtsPreferred(this) || !v.isNetworkConnectionRequired();
+                        if (offlineOk && v.getLocale().getLanguage().equals("en") && !v.isNetworkConnectionRequired()
                             && (v.getName().contains("gb") || v.getName().contains("male") || v.getQuality() >= 400)) {
                             tts.setVoice(v);
                             break;
@@ -165,6 +181,8 @@ public class PapyJarvisService extends Service {
             cancelDangerousCommands();
         } else if (intent != null && ACTION_STOP_AGENT.equals(intent.getAction())) {
             stopAgentNow();
+        } else if (intent != null && ACTION_HEADSET_TOGGLE.equals(intent.getAction())) {
+            startOnDemandVoice();
         } else {
             refreshState();
         }
@@ -204,18 +222,47 @@ public class PapyJarvisService extends Service {
 
     private void startWakeLoop() {
         if (listeningActive) return;
+        if (PapyJarvisPrefs.WAKE_ENGINE_CUSTOM.equals(PapyJarvisPrefs.getWakeEngine(this)) && LocalWakeEngine.hasTemplate(this)) {
+            listeningActive = true;
+            LocalWakeEngine.start(this, () -> {
+                PapyJarvisPrefs.appendActionLog(this, "CUSTOM WAKE: " + LocalWakeEngine.getLabel(this));
+                playWakeCue();
+                speak("Yes, Sir.");
+                awaitingCommandAfterWake = true;
+                mainHandler.post(() -> {
+                    showStatusPill("Yes, Sir. Listening...", "#7CFF9B", 0);
+                    startOnDemandVoice();
+                });
+            });
+            return;
+        }
         listeningActive = true;
         scheduleNextListen(300);
     }
 
     private void stopWakeLoop() {
         listeningActive = false;
+        LocalWakeEngine.stop();
         mainHandler.removeCallbacksAndMessages(null);
         destroyRecognizer();
     }
 
     private void scheduleNextListen(long delayMs) {
         if (!listeningActive) return;
+        if (PapyJarvisPrefs.isBatteryAwareWake(this)) {
+            try {
+                android.content.Intent bi = registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+                if (bi != null) {
+                    int level = bi.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
+                    int scale = bi.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100);
+                    int pct = (level >= 0 && scale > 0) ? level * 100 / scale : 100;
+                    int plugged = bi.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0);
+                    if (plugged == 0 && pct <= PapyJarvisPrefs.getBatteryWakeThreshold(this)) {
+                        delayMs = Math.max(delayMs, 3000L);
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
         mainHandler.postDelayed(() -> listenOnce(false), delayMs);
     }
 
@@ -485,15 +532,20 @@ public class PapyJarvisService extends Service {
                 return;
             }
             String offline = RootShell.tryOfflineCommand(this, cmdText);
+            if (offline == null) offline = PluginEngine.handleCommand(this, cmdText);
+            if (offline == null) offline = SmartHomeBridge.handleCommand(this, cmdText);
+            if (offline == null) offline = CalendarBridge.handleCommand(this, cmdText);
             if (offline != null) {
+                final String finalOffline = offline;
                 PapyJarvisPrefs.setLastReversibleAction(this, cmdText);
-                emitEvent("PAPYJARVIS", offline);
+                PapyJarvisPrefs.appendActionLog(this, "REPLY: " + finalOffline);
+                emitEvent("PAPYJARVIS", finalOffline);
                 mainHandler.post(() -> {
                     setOrbColor("#00F0FF");
-                    showStatusPill("Papy: " + offline, "#7CFF9B", 6000);
-                    appendQuickBoxOutput("PAPYJARVIS: " + offline);
+                    showStatusPill("Papy: " + finalOffline, "#7CFF9B", 6000);
+                    appendQuickBoxOutput("PAPYJARVIS: " + finalOffline);
                 });
-                if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(offline);
+                if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(finalOffline);
                 return;
             }
             GeminiBrain.BrainResponse resp = GeminiBrain.ask(this, cmdText);
@@ -602,6 +654,13 @@ public class PapyJarvisService extends Service {
     }
 
     private void confirmDangerousCommands() {
+        if (PapyJarvisPrefs.isSecureConfirmEnabled(this) && !pendingDangerCommands.isEmpty()) {
+            Intent ci = new Intent(this, SecureConfirmActivity.class);
+            ci.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            ci.putExtra("confirm", true);
+            startActivity(ci);
+            return;
+        }
         if (pendingDangerCommands.isEmpty()) {
             speak("Nothing awaiting confirmation, Sir.");
             return;

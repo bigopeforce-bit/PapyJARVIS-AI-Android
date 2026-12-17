@@ -8,10 +8,12 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.os.Bundle;
 import android.os.Handler;
@@ -37,6 +39,7 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     private static final int REQ_PERMS = 1002;
+    private static final int REQ_CAMERA = 1003;
 
     private ArcReactorView reactorView;
     private TextView stateLabel;
@@ -263,6 +266,15 @@ public class MainActivity extends Activity {
             startForegroundService(ci);
         });
         addChip(chipRow, "REMIND", () -> submitCommand("remind me in 10 minutes to drink water"));
+        addChip(chipRow, "CALENDAR", () -> submitCommand("what is on my calendar today"));
+        addChip(chipRow, "HOME", () -> submitCommand("home assistant status"));
+        addChip(chipRow, "PLUGINS", () -> showPluginsQuickDialog());
+        addChip(chipRow, "TRAIN WAKE", () -> startActivity(new Intent(this, SettingsActivity.class)));
+        addChip(chipRow, "CAMERA", () -> {
+            Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            try { startActivityForResult(cam, REQ_CAMERA); }
+            catch (Throwable t) { appendLog("VISION", "Camera unavailable: " + t.getMessage(), "#FDE68A"); }
+        });
         addChip(chipRow, "CLEAR", () -> {
             chatContainer.removeAllViews();
             GeminiBrain.clearHistory();
@@ -355,6 +367,21 @@ public class MainActivity extends Activity {
         setContentView(root);
     }
 
+
+    private void showPluginsQuickDialog() {
+        EditText et = new EditText(this);
+        et.setHint("e.g. check status");
+        new AlertDialog.Builder(this).setTitle("Run voice plugin")
+            .setMessage(PluginEngine.listPlugins(this))
+            .setView(et)
+            .setPositiveButton("RUN", (d, w) -> {
+                String r = PluginEngine.handleCommand(this, et.getText().toString());
+                if (r != null) { appendLog("PLUGIN", r, "#7CFF9B"); speakIfEnabled(r); }
+                else appendLog("PLUGIN", "No plugin matched that phrase.", "#FDE68A");
+            })
+            .setNegativeButton("MANAGE", (d, w) -> startActivity(new Intent(this, SettingsActivity.class)))
+            .setNeutralButton("CLOSE", null).show();
+    }
 
     private void runQuickAction(String label) {
         String l = label.trim().toUpperCase(Locale.ROOT);
@@ -821,6 +848,12 @@ public class MainActivity extends Activity {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             perms.add(Manifest.permission.RECORD_AUDIO);
         }
+        if (checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
+            perms.add(Manifest.permission.READ_CALENDAR);
+        }
+        if (checkSelfPermission(Manifest.permission.WRITE_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
+            perms.add(Manifest.permission.WRITE_CALENDAR);
+        }
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             perms.add(Manifest.permission.POST_NOTIFICATIONS);
         }
@@ -833,6 +866,25 @@ public class MainActivity extends Activity {
         Intent i = new Intent(this, PapyJarvisService.class);
         i.setAction(PapyJarvisService.ACTION_UPDATE);
         startForegroundService(i);
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == REQ_CAMERA && res == RESULT_OK && data != null) {
+            Bitmap bmp = (Bitmap) data.getExtras().get("data");
+            if (bmp == null) return;
+            appendLog("YOU", "What am I looking at?", "#A7F3D0");
+            reactorView.setState(ArcReactorView.State.THINKING);
+            new Thread(() -> {
+                String desc = CameraVision.describeBitmap(bmp, this);
+                runOnUiThread(() -> {
+                    appendLog("PapyJARVIS-Al-Android", desc, "#7CFF9B");
+                    reactorView.setState(ArcReactorView.State.STANDBY);
+                    speakIfEnabled(desc);
+                });
+            }).start();
+        }
     }
 
     @Override

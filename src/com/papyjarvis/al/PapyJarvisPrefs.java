@@ -28,6 +28,7 @@ public final class PapyJarvisPrefs {
     public static final String WAKE_ENGINE_SPEECH = "SPEECH";
     public static final String WAKE_ENGINE_FAST = "FAST";
     public static final String WAKE_ENGINE_OFFLINE = "OFFLINE";
+    public static final String WAKE_ENGINE_CUSTOM = "CUSTOM";
 
     public static final String AI_FREE = "FREE";
     public static final String AI_KILO_FREE = "KILO_FREE";
@@ -452,4 +453,22 @@ public final class PapyJarvisPrefs {
     public static void setBtRoutineEnabled(Context ctx, boolean v) { prefs(ctx).edit().putBoolean("bt_routine_enabled", v).apply(); }
     public static String getRoutineBt(Context ctx) { return prefs(ctx).getString("routine_bt", ""); }
     public static void setRoutineBt(Context ctx, String v) { prefs(ctx).edit().putString("routine_bt", v == null ? "" : v.trim()).apply(); }
+
+    // Battery-aware wake
+    public static boolean isBatteryAwareWake(Context ctx) { return prefs(ctx).getBoolean("battery_aware_wake", true); }
+    public static void setBatteryAwareWake(Context ctx, boolean v) { prefs(ctx).edit().putBoolean("battery_aware_wake", v).apply(); }
+    public static int getBatteryWakeThreshold(Context ctx) { return prefs(ctx).getInt("battery_wake_threshold", 20); }
+    public static void setBatteryWakeThreshold(Context ctx, int v) { prefs(ctx).edit().putInt("battery_wake_threshold", Math.max(5, Math.min(90, v))).apply(); }
+
+    // Offline TTS preference
+    public static boolean isOfflineTtsPreferred(Context ctx) { return prefs(ctx).getBoolean("offline_tts", false); }
+    public static void setOfflineTtsPreferred(Context ctx, boolean v) { prefs(ctx).edit().putBoolean("offline_tts", v).apply(); }
+
+    // Headset button
+    public static boolean isHeadsetTriggerEnabled(Context ctx) { return prefs(ctx).getBoolean("headset_trigger", false); }
+    public static void setHeadsetTriggerEnabled(Context ctx, boolean v) { prefs(ctx).edit().putBoolean("headset_trigger", v).apply(); }
+
+    // Secure confirm gate
+    public static boolean isSecureConfirmEnabled(Context ctx) { return prefs(ctx).getBoolean("secure_confirm", false); }
+    public static void setSecureConfirmEnabled(Context ctx, boolean v) { prefs(ctx).edit().putBoolean("secure_confirm", v).apply(); }
 }
