@@ -85,6 +85,25 @@ public class MainActivity extends Activity {
         }
     };
 
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIntentAction(intent);
+    }
+
+    private void handleIntentAction(Intent intent) {
+        if (intent == null) return;
+        String a = intent.getStringExtra("papy_action");
+        if ("ocr_camera".equals(a)) {
+            PapyJarvisPrefs.setPendingCameraMode(this, "ocr");
+            try {
+                Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                startActivityForResult(cam, REQ_CAMERA);
+            } catch (Throwable t) { appendLog("VISION", "Camera unavailable: " + t.getMessage(), "#FDE68A"); }
+        }
+    }
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -104,6 +123,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 applyPrivilegeBadge(priv);
                 startPapyJarvisService();
+                handleIntentAction(getIntent());
             });
         }).start();
 
@@ -274,6 +294,13 @@ public class MainActivity extends Activity {
         addChip(chipRow, "PLUGINS", () -> showPluginsQuickDialog());
         addChip(chipRow, "TRAIN WAKE", () -> startActivity(new Intent(this, SettingsActivity.class)));
         addChip(chipRow, "CAMERA", () -> {
+            PapyJarvisPrefs.setPendingCameraMode(this, "vision");
+            Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            try { startActivityForResult(cam, REQ_CAMERA); }
+            catch (Throwable t) { appendLog("VISION", "Camera unavailable: " + t.getMessage(), "#FDE68A"); }
+        });
+        addChip(chipRow, "OCR CAM", () -> {
+            PapyJarvisPrefs.setPendingCameraMode(this, "ocr");
             Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
             try { startActivityForResult(cam, REQ_CAMERA); }
             catch (Throwable t) { appendLog("VISION", "Camera unavailable: " + t.getMessage(), "#FDE68A"); }
@@ -572,6 +599,14 @@ public class MainActivity extends Activity {
             if (offline == null) offline = Macros.handleCommand(this, text);
             if (offline == null) offline = BackupRestore.handleCommand(this, text);
             if (offline == null) offline = SmartNotify.handleCommand(this, text);
+            if ("OPEN_CAMERA_OCR".equals(offline)) {
+                PapyJarvisPrefs.setPendingCameraMode(this, "ocr");
+                try {
+                    Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                    startActivityForResult(cam, REQ_CAMERA);
+                    offline = "Opening camera for OCR, Sir.";
+                } catch (Throwable t) { offline = "Camera unavailable: " + t.getMessage(); }
+            }
             }
             if (offline != null) {
                 if (offline.startsWith("OPEN_URL:")) {
@@ -934,14 +969,22 @@ public class MainActivity extends Activity {
         if (req == REQ_CAMERA && res == RESULT_OK && data != null) {
             Bitmap bmp = (Bitmap) data.getExtras().get("data");
             if (bmp == null) return;
-            appendLog("YOU", "What am I looking at?", "#A7F3D0");
+            final String mode = PapyJarvisPrefs.getPendingCameraMode(this);
+            PapyJarvisPrefs.setPendingCameraMode(this, "vision");
+            appendLog("YOU", "ocr".equals(mode) ? "Read text from this photo" : "What am I looking at?", "#A7F3D0");
             reactorView.setState(ArcReactorView.State.THINKING);
             new Thread(() -> {
-                String desc = CameraVision.describeBitmap(bmp, this);
+                String desc;
+                if ("ocr".equals(mode)) {
+                    desc = OcrBridge.extractFromBitmap(bmp, this);
+                } else {
+                    desc = CameraVision.describeBitmap(bmp, this);
+                }
+                final String out = desc;
                 runOnUiThread(() -> {
-                    appendLog("PapyJARVIS-Al-Android", desc, "#7CFF9B");
+                    appendLog("PapyJARVIS-Al-Android", out, "#7CFF9B");
                     reactorView.setState(ArcReactorView.State.STANDBY);
-                    speakIfEnabled(desc);
+                    speakIfEnabled(out);
                 });
             }).start();
         }

@@ -45,6 +45,20 @@ public final class SmartNotify {
                 sp.edit().remove("muted_" + app).apply();
                 return "Unmuted " + app + ", Sir.";
             }
+            if (lc.startsWith("set mute word ")) {
+                String w = c.substring("set mute word ".length()).trim().toLowerCase(Locale.ROOT);
+                if (w.isEmpty()) return "Tell me the mute word, Sir.";
+                sp.edit().putString("mute_word", w).apply();
+                return "Mute word set to '" + w + "', Sir.";
+            }
+            if (lc.equals("clear mute word") || lc.equals("remove mute word")) {
+                sp.edit().remove("mute_word").apply();
+                return "Mute word cleared, Sir.";
+            }
+            if (lc.equals("show mute word")) {
+                String w = sp.getString("mute_word", "");
+                return w.isEmpty() ? "No mute word set, Sir." : "Mute word: " + w;
+            }
             if (lc.startsWith("draft reply to ") || lc.equals("draft reply")) {
                 String who = lc.startsWith("draft reply to ") ? c.substring("draft reply to ".length()).trim() : "";
                 NotificationBridge.Record rec = findRecord(who);
@@ -53,17 +67,34 @@ public final class SmartNotify {
                 GeminiBrain.BrainResponse br = GeminiBrain.ask(ctx, prompt);
                 String draft = (br != null && br.reply != null) ? br.reply.trim() : "";
                 if (draft.isEmpty()) draft = "Thanks for your message. I'll get back to you soon.";
-                // clean common wrappers
                 draft = draft.replace("\"", "").trim();
                 sp.edit().putString("draft_reply", draft).putString("draft_who", rec.title).putLong("draft_ts", System.currentTimeMillis()).apply();
-                return "Draft reply for " + (rec.title.isEmpty() ? "them" : rec.title) + ": " + draft + "\nSay 'confirm send drafted reply' to send, or 'cancel drafted reply'.";
+                return "Draft reply for " + (rec.title.isEmpty() ? "them" : rec.title) + ": " + draft + "\nSay 'edit draft to ...', or 'confirm send drafted reply'.";
             }
-            if (lc.equals("show drafted reply") || lc.equals("show draft reply")) {
+            if (lc.startsWith("edit draft to ") || lc.startsWith("change draft to ") || lc.startsWith("set draft to ")) {
+                String d = c.substring(c.toLowerCase(Locale.ROOT).indexOf("draft to ") + "draft to ".length()).trim();
+                if (d.isEmpty()) return "What should the draft say, Sir?";
+                sp.edit().putString("draft_reply", d).apply();
+                return "Draft updated: " + d + "\nSay 'confirm send drafted reply' to send.";
+            }
+            if (lc.startsWith("redraft reply") || lc.startsWith("redraft")) {
+                String instruction = c.replaceFirst("(?i)^redraft( reply)?\s*", "").trim();
+                String prev = sp.getString("draft_reply", "");
+                String who = sp.getString("draft_who", "");
+                if (prev.isEmpty()) return "No draft to redraft, Sir. Say 'draft reply'.";
+                String prompt = "Rewrite this reply draft. Return only the new reply text.\nRecipient: " + who + "\nCurrent draft: " + prev + (instruction.isEmpty() ? "" : "\nInstruction: " + instruction);
+                GeminiBrain.BrainResponse br = GeminiBrain.ask(ctx, prompt);
+                String draft = (br != null && br.reply != null) ? br.reply.trim() : prev;
+                draft = draft.replace("\"", "").trim();
+                sp.edit().putString("draft_reply", draft).apply();
+                return "Draft updated: " + draft + "\nSay 'confirm send drafted reply' to send.";
+            }
+            if (lc.equals("show drafted reply") || lc.equals("show draft reply") || lc.equals("show draft")) {
                 String d = sp.getString("draft_reply", "");
                 if (d.isEmpty()) return "No drafted reply, Sir.";
                 return "Drafted reply: " + d;
             }
-            if (lc.equals("cancel drafted reply") || lc.equals("cancel draft reply")) {
+            if (lc.equals("cancel drafted reply") || lc.equals("cancel draft reply") || lc.equals("cancel draft")) {
                 sp.edit().remove("draft_reply").remove("draft_who").apply();
                 return "Drafted reply cancelled, Sir.";
             }
@@ -110,6 +141,8 @@ public final class SmartNotify {
             if (r.text != null && !r.text.isEmpty()) msg += (msg.isEmpty() ? "" : ": ") + r.text;
             msg = msg.trim();
             if (msg.isEmpty()) return;
+            String muteWord = sp.getString("mute_word", "").trim().toLowerCase(Locale.ROOT);
+            if (!muteWord.isEmpty() && msg.toLowerCase(Locale.ROOT).contains(muteWord)) return;
             if (msg.length() > 180) msg = msg.substring(0, 180) + "...";
             // broadcast to service to speak
             Intent i = new Intent(ctx, PapyJarvisService.class);

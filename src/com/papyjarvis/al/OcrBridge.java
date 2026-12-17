@@ -22,6 +22,18 @@ import java.util.Locale;
 public final class OcrBridge {
     private OcrBridge() {}
 
+
+    public static String extractFromBitmap(android.graphics.Bitmap bmp, Context ctx) {
+        if (bmp == null) return "No image, Sir.";
+        try {
+            String b64 = encode(bmp);
+            return extractFromBase64Jpeg(b64, ctx);
+        } catch (Throwable t) {
+            return "OCR failed: " + t.getMessage();
+        }
+    }
+
+    public static String extractFromBase64JpegPublic(String b64, Context ctx) { return extractFromBase64Jpeg(b64, ctx); }
     public static String handleCommand(Context ctx, String cmd) {
         if (ctx == null || cmd == null) return null;
         String c = cmd.trim().toLowerCase(Locale.ROOT);
@@ -46,6 +58,10 @@ public final class OcrBridge {
                 String b64 = ScreenVision.captureScreenshotBase64(ctx);
                 if (b64 == null) return "Couldn't capture screenshot for OCR, Sir.";
                 return "OCR:\n" + extractFromBase64Jpeg(b64, ctx);
+            }
+            if (c.equals("ocr camera") || c.equals("read text from camera") || c.equals("read text from photo") || c.equals("ocr photo")) {
+                // signal: handled by MainActivity camera flow; return marker for UI
+                return "OPEN_CAMERA_OCR";
             }
         } catch (Throwable t) {
             return "OCR failed: " + t.getMessage();

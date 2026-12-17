@@ -178,6 +178,12 @@ public class PapyJarvisService extends Service {
         if (intent != null && ACTION_SPEAK.equals(intent.getAction())) {
             String msg = intent.getStringExtra(EXTRA_TEXT);
             if (msg != null && !msg.isEmpty()) speak(msg);
+        } else if (intent != null && ACTION_EVENT.equals(intent.getAction())) {
+            String event = intent.getStringExtra(EXTRA_EVENT_TYPE);
+            String text = intent.getStringExtra(EXTRA_TEXT);
+            if (event != null && "OCR_CAMERA".equals(event)) {
+                // not used now
+            }
         } else if (intent != null && ACTION_PREVIEW_LOCAL.equals(intent.getAction())) {
             String vName = intent.getStringExtra(EXTRA_VOICE_NAME);
             String msg = intent.getStringExtra(EXTRA_TEXT);
@@ -608,6 +614,16 @@ public class PapyJarvisService extends Service {
                     bi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     try { startActivity(bi); handled = "Opening that now, Sir."; }
                     catch (Throwable t) { handled = "Cannot open: " + url; }
+                } else if (handled.equals("OPEN_CAMERA_OCR")) {
+                    try {
+                        Intent cam = new Intent(this, MainActivity.class);
+                        cam.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                        cam.putExtra("papy_action", "ocr_camera");
+                        startActivity(cam);
+                        handled = "Opening camera for OCR, Sir.";
+                    } catch (Throwable e) {
+                        handled = "Camera unavailable: " + e.getMessage();
+                    }
                 } else if (handled.startsWith("CONFIRM_EMERGENCY:")) {
                     String payload = handled.substring("CONFIRM_EMERGENCY:".length());
                     pendingEmergency = payload;

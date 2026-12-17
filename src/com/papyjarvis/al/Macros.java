@@ -20,6 +20,14 @@ public final class Macros {
         String c = cmd.trim();
         String lc = c.toLowerCase(Locale.ROOT);
         try {
+            // Touch-record: "record macro touch <name> for 5 seconds" (best-effort via getevent; needs shell/root)
+            Matcher recTouch = Pattern.compile("^(?:record|capture) macro touch ([a-z0-9 _-]+?)(?:\\s+for\\s+(\\d+)\\s*(?:seconds|sec|s))?$", Pattern.CASE_INSENSITIVE).matcher(c);
+            if (recTouch.find()) {
+                String name = sanitizeName(recTouch.group(1));
+                int sec = recTouch.group(2) != null ? Integer.parseInt(recTouch.group(2)) : 5;
+                sec = Math.max(2, Math.min(sec, 15));
+                return recordTouchMacro(ctx, name, sec);
+            }
             // "record macro checkin: tap 500 1200; wait 500; tap 500 1400"
             Matcher rec = Pattern.compile("^(?:record|save) macro ([a-z0-9 _-]+)\\s*[:=]\\s*(.+)$", Pattern.CASE_INSENSITIVE).matcher(c);
             if (rec.find()) {
@@ -95,6 +103,76 @@ public final class Macros {
             } catch (Throwable ignored) {}
         }
         return "Macro '" + name + "' ran (" + ok + " steps), Sir.";
+    }
+
+    private static String recordTouchMacro(Context ctx, String name, int sec) {
+        if (name.isEmpty()) return "Give the macro a name, Sir.";
+        try {
+            // Best-effort: capture touch events with getevent -lt; parse simple tap positions.
+            RootShell.ExecResult r = RootShell.exec("timeout " + sec + " getevent -lt 2>/dev/null", (sec + 3) * 1000L);
+            String out = r.stdout == null ? "" : r.stdout;
+            if (out.trim().isEmpty()) {
+                return "Couldn't record touches (no getevent output). Save steps manually: 'record macro " + name + ": tap X Y; wait 500; tap X Y'.";
+            }
+            // Parse ABS_MT_POSITION_X/Y or ABS_X/Y pairs
+            java.util.ArrayList<int[]> points = new java.util.ArrayList<int[]>();
+            Integer x = null, y = null;
+            boolean tracking = false;
+            String[] lines = out.split("\\n");
+            for (String line : lines) {
+                String l = line.trim();
+                if (l.contains("ABS_MT_TRACKING_ID")) {
+                    String hex = lastHex(l);
+                    if (hex != null) {
+                        long id = parseHex(hex);
+                        if (id == 0xffffffffL || id < 0) { // up
+                            if (x != null && y != null) { points.add(new int[]{x, y}); }
+                            x = null; y = null; tracking = false;
+                        } else {
+                            tracking = true;
+                        }
+                    }
+                } else if (l.contains("ABS_MT_POSITION_X") || l.contains("ABS_X")) {
+                    String hex = lastHex(l);
+                    if (hex != null) x = (int) parseHex(hex);
+                } else if (l.contains("ABS_MT_POSITION_Y") || l.contains("ABS_Y")) {
+                    String hex = lastHex(l);
+                    if (hex != null) y = (int) parseHex(hex);
+                } else if (l.contains("BTN_TOUCH") && l.contains("UP")) {
+                    if (x != null && y != null) { points.add(new int[]{x, y}); }
+                    x = null; y = null;
+                }
+            }
+            if (x != null && y != null) points.add(new int[]{x, y});
+            if (points.isEmpty()) {
+                return "No tap positions detected. Save manually: 'record macro " + name + ": tap X Y; wait 500'.";
+            }
+            StringBuilder steps = new StringBuilder();
+            for (int i = 0; i < points.size(); i++) {
+                if (i > 0) steps.append("; wait 400; ");
+                int[] pt = points.get(i);
+                steps.append("tap ").append(pt[0]).append(" ").append(pt[1]);
+            }
+            ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString(name, steps.toString()).apply();
+            return "Macro '" + name + "' recorded (" + points.size() + " taps): " + steps + ". Say 'run macro " + name + "'.";
+        } catch (Throwable t) {
+            return "Touch macro recording failed: " + t.getMessage();
+        }
+    }
+
+    private static String lastHex(String l) {
+        try {
+            String[] parts = l.trim().split("\\s+");
+            if (parts.length == 0) return null;
+            String last = parts[parts.length - 1];
+            if (last.startsWith("0x") || last.startsWith("0X")) return last.substring(2);
+            // sometimes hex without 0x
+            if (last.matches("[0-9a-fA-F]+") && l.contains("ABS_") || l.contains("BTN_") || l.contains("TRACKING")) return last;
+            return null;
+        } catch (Throwable t) { return null; }
+    }
+    private static long parseHex(String hex) {
+        try { return Long.parseLong(hex, 16); } catch (Throwable t) { return -1; }
     }
 
     private static String sanitizeName(String n) {

@@ -43,6 +43,23 @@ public final class QuickCalc {
                 if (out != null) return strip(val) + " " + from + " = " + strip(out) + " " + to + ", Sir.";
                 return "I can't convert " + from + " to " + to + ", Sir.";
             }
+            // currency conversion (offline/static rates): "convert 100 usd to eur" / "100 usd to ngn"
+            Matcher cur = Pattern.compile("^(?:convert\\s+)?(\\d+(?:\\.\\d+)?)\\s*(usd|eur|gbp|ngn|cad|aud|jpy|inr|ghs|kes|zar)\\s+(?:to|in)\\s*(usd|eur|gbp|ngn|cad|aud|jpy|inr|ghs|kes|zar)$").matcher(lc);
+            if (cur.find()) {
+                double val = Double.parseDouble(cur.group(1));
+                String from = cur.group(2).toUpperCase(Locale.ROOT);
+                String to = cur.group(3).toUpperCase(Locale.ROOT);
+                Double out = convertCurrency(ctx, val, from, to);
+                if (out != null) return strip(val) + " " + from + " = " + strip(out) + " " + to + " (approx, Sir).";
+            }
+            Matcher rate = Pattern.compile("^set (?:currency )?rate ([a-z]{3})\\s*(?:to|=)\\s*([a-z]{3})\\s+(\\d+(?:\\.\\d+)?)$", Pattern.CASE_INSENSITIVE).matcher(c);
+            if (rate.find()) {
+                String from = rate.group(1).toUpperCase(Locale.ROOT);
+                String to = rate.group(2).toUpperCase(Locale.ROOT);
+                float r = Float.parseFloat(rate.group(3));
+                ctx.getSharedPreferences("papy_fx", android.content.Context.MODE_PRIVATE).edit().putFloat(from + "_" + to, r).apply();
+                return "Rate set: 1 " + from + " = " + strip(r) + " " + to + ", Sir.";
+            }
         } catch (Throwable t) {
             return "Calc failed: " + t.getMessage();
         }
@@ -62,6 +79,39 @@ public final class QuickCalc {
         if (u.equals("liters")||u.equals("litres")) return "l";
         if (u.equals("gallons")) return "gal";
         return u;
+    }
+
+    private static Double convertCurrency(android.content.Context ctx, double v, String from, String to) {
+        if (from.equals(to)) return v;
+        // user override
+        try {
+            android.content.SharedPreferences sp = ctx.getSharedPreferences("papy_fx", android.content.Context.MODE_PRIVATE);
+            float custom = sp.getFloat(from + "_" + to, -1f);
+            if (custom > 0) return v * custom;
+            float inv = sp.getFloat(to + "_" + from, -1f);
+            if (inv > 0) return v / inv;
+        } catch (Throwable ignored) {}
+        // rough static rates to USD (approx)
+        double fromUsd = usdRate(from);
+        double toUsd = usdRate(to);
+        if (fromUsd <= 0 || toUsd <= 0) return null;
+        double usd = v / fromUsd; // amount in USD
+        return usd * toUsd;
+    }
+    private static double usdRate(String code) {
+        // units per 1 USD
+        if ("USD".equals(code)) return 1.0;
+        if ("EUR".equals(code)) return 0.92;
+        if ("GBP".equals(code)) return 0.79;
+        if ("NGN".equals(code)) return 1600.0;
+        if ("CAD".equals(code)) return 1.36;
+        if ("AUD".equals(code)) return 1.52;
+        if ("JPY".equals(code)) return 150.0;
+        if ("INR".equals(code)) return 83.0;
+        if ("GHS".equals(code)) return 13.0;
+        if ("KES".equals(code)) return 130.0;
+        if ("ZAR".equals(code)) return 18.5;
+        return -1;
     }
 
     private static Double convert(double v, String from, String to) {

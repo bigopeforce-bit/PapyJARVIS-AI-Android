@@ -236,6 +236,9 @@ public final class PapyJarvisPrefs {
     }
     public static void setRoutineWifi(Context ctx, String v) { prefs(ctx).edit().putString("routine_wifi", v==null?"":v.trim()).apply(); }
 
+
+    public static String getPendingCameraMode(Context ctx) { return prefs(ctx).getString("pending_camera_mode", "vision"); }
+    public static void setPendingCameraMode(Context ctx, String v) { prefs(ctx).edit().putString("pending_camera_mode", v == null ? "vision" : v).apply(); }
     public static String getActionLog(Context ctx) {
         return prefs(ctx).getString("action_log", "");
     }

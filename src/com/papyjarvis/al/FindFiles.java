@@ -51,10 +51,24 @@ public final class FindFiles {
                 String path = c.substring("open file ".length()).trim();
                 File f = new File(path);
                 if (!f.exists()) return "File not found, Sir.";
-                // use am via RootShell to view
                 String mime = guessMime(path);
-                RootShell.exec("am start -a android.intent.action.VIEW -d 'file://" + path.replace("'", "") + "' -t '" + mime + "' 2>/dev/null || am start -a android.intent.action.VIEW -d 'content://com.android.externalstorage.documents/document/" + UriEncode(path) + "'", 5000);
+                RootShell.exec("am start -a android.intent.action.VIEW -d 'file://" + path.replace("'", "") + "' -t '" + mime + "'", 5000);
                 return "Opening " + f.getName() + ", Sir.";
+            }
+            if (lc.startsWith("share file ")) {
+                String path = c.substring("share file ".length()).trim();
+                File f = new File(path);
+                if (!f.exists()) return "File not found, Sir.";
+                String mime = guessMime(path);
+                // Use ACTION_SEND with file:// via shell am; may be limited on newer Android but best-effort.
+                String cmdline = "am start -a android.intent.action.SEND -t '" + mime + "' --eu android.intent.extra.STREAM 'file://" + path.replace("'","") + "' --grant-read-uri-permission";
+                RootShell.ExecResult r = RootShell.exec(cmdline, 5000);
+                if (r.exitCode != 0) {
+                    // fallback to view chooser
+                    RootShell.exec("am start -a android.intent.action.VIEW -d 'file://" + path.replace("'","") + "' -t '" + mime + "'", 5000);
+                    return "Share sheet unavailable; opened file instead, Sir.";
+                }
+                return "Share sheet opened for " + f.getName() + ", Sir.";
             }
         } catch (Throwable t) {
             return "File search failed: " + t.getMessage();
