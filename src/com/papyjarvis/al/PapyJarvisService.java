@@ -30,6 +30,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -62,7 +63,7 @@ public class PapyJarvisService extends Service {
     private boolean awaitingCommandAfterWake = false;
 
     private WindowManager windowManager;
-    private TextView orbView;
+    private ImageView orbView;
     private TextView statusPillView;
     private View quickBoxView;
     private TextView quickBoxOutput;
@@ -542,12 +543,17 @@ public class PapyJarvisService extends Service {
     private void setOrbColor(String hex) {
         mainHandler.post(() -> {
             if (orbView == null) return;
-            orbView.setTextColor(Color.parseColor(hex));
-            GradientDrawable gd = new GradientDrawable();
-            gd.setShape(GradientDrawable.OVAL);
-            gd.setColor(Color.parseColor("#DD050814"));
-            gd.setStroke(dp(2), Color.parseColor(hex));
-            orbView.setBackground(gd);
+            try {
+                if ("#00FF9D".equalsIgnoreCase(hex) || "#00E5FF".equalsIgnoreCase(hex) || "#7CFF9B".equalsIgnoreCase(hex)) {
+                    orbView.setImageResource(R.drawable.orb_3d_listening);
+                } else if ("#A855F7".equalsIgnoreCase(hex) || "#FF2A5F".equalsIgnoreCase(hex) || "#FF4444".equalsIgnoreCase(hex)) {
+                    orbView.setImageResource(R.drawable.orb_3d_alert);
+                } else {
+                    orbView.setImageResource(R.drawable.orb_3d);
+                }
+                orbView.setColorFilter(null);
+                orbView.setAlpha(0.96f);
+            } catch (Throwable ignored) {}
         });
     }
 
@@ -801,20 +807,13 @@ public class PapyJarvisService extends Service {
         if (orbView != null || windowManager == null) return;
         if (!android.provider.Settings.canDrawOverlays(this)) return;
 
-        TextView orb = new TextView(this);
-        orb.setText("J");
-        orb.setTextColor(Color.parseColor("#00F0FF"));
-        orb.setTextSize(18f);
-        orb.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        orb.setGravity(Gravity.CENTER);
+        ImageView orb = new ImageView(this);
+        orb.setImageResource(R.drawable.orb_3d);
+        orb.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        orb.setAlpha(0.96f);
+        orb.setPadding(dp(2), dp(2), dp(2), dp(2));
 
-        GradientDrawable gd = new GradientDrawable();
-        gd.setShape(GradientDrawable.OVAL);
-        gd.setColor(Color.parseColor("#DD050814"));
-        gd.setStroke(dp(2), Color.parseColor("#00F0FF"));
-        orb.setBackground(gd);
-
-        int size = dp(54);
+        int size = dp(62);
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
             size, size,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
