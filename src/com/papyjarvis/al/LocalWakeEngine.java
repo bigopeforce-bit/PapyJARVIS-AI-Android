@@ -28,6 +28,16 @@ public final class LocalWakeEngine {
     private static final int MAX_TEMPLATE_FRAMES = 250; // ~4s
 
     private static final Object LOCK = new Object();
+
+    // Live training feedback support
+    private static volatile Runnable trainingListener = null;
+    private static volatile double lastTrainingAmplitude = 0.0;
+
+    /** Set a listener invoked on each audio read during train() so UIs can show live feedback. */
+    public static void setTrainingListener(Runnable r) { trainingListener = r; }
+
+    /** Current RMS amplitude estimate (0..1) from the most recent audio read during training. */
+    public static double getLastTrainingAmplitude() { return lastTrainingAmplitude; }
     private static Thread sThread;
     private static volatile boolean sRunning = false;
     private static AudioRecord sRecord;
@@ -79,6 +89,13 @@ public final class LocalWakeEngine {
                         System.arraycopy(carry, HOP, carry, 0, keep);
                         carryLen = keep;
                     }
+                }
+                if (n > 0) {
+                    double sum = 0.0; int cnt = 0;
+                    for (int i = 0; i < n; i++) { double v = Math.abs(buf[i] / 32768.0); sum += v * v; cnt++; }
+                    if (cnt > 0) lastTrainingAmplitude = Math.sqrt(sum / cnt);
+                    Runnable l = trainingListener;
+                    if (l != null) l.run();
                 }
             }
         } finally {

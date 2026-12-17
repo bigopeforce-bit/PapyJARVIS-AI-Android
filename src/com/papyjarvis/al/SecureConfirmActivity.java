@@ -15,8 +15,10 @@ public class SecureConfirmActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        boolean appLock = getIntent().getBooleanExtra("app_lock", false);
         KeyguardManager km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
         Intent challenge = null;
+        if (appLock && km == null) { finish(); return; }
         if (km != null) {
             if (Build.VERSION.SDK_INT >= 26 && km.isDeviceSecure()) {
                 challenge = km.createConfirmDeviceCredentialIntent("Confirm action", "Unlock to approve this dangerous command.");
@@ -37,6 +39,14 @@ public class SecureConfirmActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_UNLOCK) {
             if (resultCode == RESULT_OK) {
+                if (getIntent().getBooleanExtra("app_lock", false)) {
+                    AppLock.markUnlocked();
+                    Intent mi = new Intent(this, MainActivity.class);
+                    mi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    startActivity(mi);
+                    finish();
+                    return;
+                }
                 Intent i = new Intent(this, PapyJarvisService.class);
                 i.setAction(PapyJarvisService.ACTION_CONFIRM_DANGEROUS);
                 startForegroundService(i);

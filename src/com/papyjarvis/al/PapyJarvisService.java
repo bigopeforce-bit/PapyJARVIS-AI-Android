@@ -86,6 +86,14 @@ public class PapyJarvisService extends Service {
     private boolean retryFromOverlay;
     private int retryAttempts = 0;
     private final Runnable retryTickRunnable = this::tickRetry;
+    private EmergencyBridge.ShakeDetector shakeDetector;
+    private final Runnable locationCheckTick = new Runnable() {
+        @Override
+        public void run() {
+            checkLocationRoutine();
+            mainHandler.postDelayed(this, 60000);
+        }
+    };
 
     private void playWakeCue() {
         try {
@@ -139,6 +147,8 @@ public class PapyJarvisService extends Service {
         );
         syncAndroDiveMcp();
         syncHeadsetTrigger();
+        startShakeDetector();
+        locationCheckTick.run();
 
         tts = new TextToSpeech(this, status -> {
             if (status == TextToSpeech.SUCCESS) {
@@ -510,6 +520,16 @@ public class PapyJarvisService extends Service {
         new Thread(() -> {
             PapyJarvisPrefs.appendActionLog(this, "CMD: " + cmdText);
             String lowCmd = cmdText == null ? "" : cmdText.toLowerCase(Locale.ROOT).trim();
+            if (lowCmd.contains("confirm emergency") && pendingEmergency != null) {
+                sendEmergency();
+                return;
+            }
+            if ((lowCmd.equals("cancel") || lowCmd.equals("cancel emergency")) && pendingEmergency != null) {
+                pendingEmergency = null;
+                hideDangerConfirmOverlay();
+                showStatusPill("Emergency cancelled, Sir.", "#FFB020", 3000);
+                return;
+            }
             if (lowCmd.equals("confirm") || lowCmd.equals("approve") || lowCmd.contains("confirm command")) {
                 confirmDangerousCommands();
                 return;
@@ -520,6 +540,15 @@ public class PapyJarvisService extends Service {
             }
             if (lowCmd.contains("stop agent") || lowCmd.equals("stop") || lowCmd.contains("stop androdive")) {
                 stopAgentNow();
+                return;
+            }
+            if (AppLock.isEnabled(this) && AppLock.isLockedNow(this)
+                    && (lowCmd.contains("unlock app") || lowCmd.contains("unlock papy")
+                        || lowCmd.contains("unlock papyjarvis"))) {
+                try {
+                    startActivity(AppLock.unlockIntent(this));
+                } catch (Throwable ignored) {}
+                showStatusPill("Please confirm your identity to unlock PapyJARVIS, Sir.", "#FFB020", 0);
                 return;
             }
             String langCmd = PapyJarvisPrefs.parseLanguageCommand(cmdText);
@@ -535,8 +564,37 @@ public class PapyJarvisService extends Service {
             if (offline == null) offline = PluginEngine.handleCommand(this, cmdText);
             if (offline == null) offline = SmartHomeBridge.handleCommand(this, cmdText);
             if (offline == null) offline = CalendarBridge.handleCommand(this, cmdText);
+            if (offline == null) offline = MemoryPlus.handleCommand(this, cmdText);
+            if (offline == null) offline = Journal.handleCommand(this, cmdText);
+            if (offline == null) offline = RoutineEngine.handleCommand(this, cmdText);
+            if (offline == null) offline = NotificationBridge.handleCommand(this, cmdText);
+            if (offline == null) offline = MediaControl.handleCommand(this, cmdText);
+            if (offline == null) offline = ScreenReaderVoice.handleCommand(this, cmdText);
+            if (offline == null) offline = TranslationEngine.handleCommand(this, cmdText);
+            if (offline == null) offline = EmergencyBridge.handleCommand(this, cmdText);
+            if (offline == null) offline = LocationRoutines.handleCommand(this, cmdText);
+            if (offline == null) offline = BtDeviceRoutines.handleCommand(this, cmdText);
+            if (offline == null) offline = Briefings.handleCommand(this, cmdText);
+            if (offline == null) offline = AppLock.handleCommand(this, cmdText);
+            if (offline == null) offline = VoiceSettingsParser.handleCommand(this, cmdText);
             if (offline != null) {
-                final String finalOffline = offline;
+                String handled = offline;
+                if (handled.startsWith("OPEN_URL:")) {
+                    String url = handled.substring("OPEN_URL:".length());
+                    Intent bi = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url));
+                    bi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    try { startActivity(bi); handled = "Opening that now, Sir."; }
+                    catch (Throwable t) { handled = "Cannot open: " + url; }
+                } else if (handled.startsWith("CONFIRM_EMERGENCY:")) {
+                    String payload = handled.substring("CONFIRM_EMERGENCY:".length());
+                    pendingEmergency = payload;
+                    handled = "Emergency ready. Say CONFIRM EMERGENCY to send, or CANCEL.";
+                    mainHandler.post(() -> showDangerConfirmOverlay(java.util.Collections.singletonList("SEND EMERGENCY SMS (say confirm)")));
+                } else if (handled.equals("HIDE_PAPY")) {
+                    handled = "Papy hidden, Sir.";
+                    mainHandler.post(() -> { updateFloatingOrb(false); hideStatusPill(); });
+                }
+                final String finalOffline = handled;
                 PapyJarvisPrefs.setLastReversibleAction(this, cmdText);
                 PapyJarvisPrefs.appendActionLog(this, "REPLY: " + finalOffline);
                 emitEvent("PAPYJARVIS", finalOffline);
@@ -635,6 +693,7 @@ public class PapyJarvisService extends Service {
     }
 
     private int[] retrySecondsRef;
+    private String pendingEmergency;
 
     private void tickRetry() {
         if (retryCommand == null || retrySecondsRef == null) return;
@@ -651,6 +710,74 @@ public class PapyJarvisService extends Service {
         showStatusPill("Rate limited, Sir. Retrying in " + left + "s...", "#FFB020", 0);
         retrySecondsRef[0] = left - 1;
         mainHandler.postDelayed(retryTickRunnable, 1000);
+    }
+
+    private void startShakeDetector() {
+        try {
+            shakeDetector = new EmergencyBridge.ShakeDetector(this, () -> {
+                mainHandler.post(() -> {
+                    try {
+                        String out = EmergencyBridge.handleCommand(this, "help");
+                        if (out != null && out.startsWith("CONFIRM_EMERGENCY:")) {
+                            String payload = out.substring("CONFIRM_EMERGENCY:".length());
+                            pendingEmergency = payload;
+                            showDangerConfirmOverlay(java.util.Collections.singletonList("SEND EMERGENCY SMS (say confirm)"));
+                        } else if (out != null && !out.isEmpty()) {
+                            showStatusPill("Papy: " + out, "#7CFF9B", 5000);
+                            if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(out);
+                        }
+                    } catch (Throwable ignored) {}
+                });
+            });
+            shakeDetector.start();
+        } catch (Throwable ignored) {}
+    }
+
+    private void checkLocationRoutine() {
+        try {
+            String res = LocationRoutines.check(this);
+            if (res != null && !res.isEmpty()) {
+                PapyJarvisPrefs.appendActionLog(this, "LOCATION: " + res);
+                mainHandler.post(() -> {
+                    setOrbColor("#00E5FF");
+                    showStatusPill("Papy: " + res, "#7CFF9B", 7000);
+                    if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(res);
+                });
+            }
+            String briefing = Briefings.check(this);
+            if (briefing != null && !briefing.isEmpty()) {
+                PapyJarvisPrefs.appendActionLog(this, "BRIEFING: " + briefing);
+                mainHandler.post(() -> {
+                    setOrbColor("#7CFF9B");
+                    showStatusPill("Papy: " + briefing, "#7CFF9B", 9000);
+                    if (PapyJarvisPrefs.isVoiceReplyEnabled(this)) speak(briefing);
+                });
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private void sendEmergency() {
+        if (pendingEmergency == null) return;
+        String payload = pendingEmergency;
+        pendingEmergency = null;
+        hideDangerConfirmOverlay();
+        try {
+            String number = "";
+            String body = "";
+            for (String part : payload.split(";")) {
+                if (part.startsWith("number=")) number = part.substring("number=".length()).trim();
+                else if (part.startsWith("body=")) body = part.substring("body=".length()).trim();
+            }
+            android.content.Intent si = new android.content.Intent(android.content.Intent.ACTION_SENDTO);
+            si.setData(android.net.Uri.parse("smsto:" + number));
+            si.putExtra("sms_body", body);
+            si.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(si);
+            showStatusPill("Emergency SMS opened for your final send, Sir.", "#7CFF9B", 5000);
+            PapyJarvisPrefs.appendActionLog(this, "EMERGENCY: opened SMS draft");
+        } catch (Throwable t) {
+            showStatusPill("Emergency failed: " + t.getMessage(), "#FF2A5F", 5000);
+        }
     }
 
     private void confirmDangerousCommands() {
@@ -1359,6 +1486,7 @@ public class PapyJarvisService extends Service {
 
     @Override
     public void onDestroy() {
+        if (shakeDetector != null) { shakeDetector.stop(); shakeDetector = null; }
         stopWakeLoop();
         updateWakeLock(false);
         updateFloatingOrb(false);

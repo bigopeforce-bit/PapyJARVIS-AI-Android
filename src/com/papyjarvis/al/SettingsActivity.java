@@ -20,6 +20,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
@@ -863,21 +864,45 @@ public class SettingsActivity extends Activity {
                     Toast.makeText(this, "Grant mic permission, then tap TRAIN again", Toast.LENGTH_LONG).show();
                     return;
                 }
-                Toast.makeText(this, "Listening... say: " + phrase, Toast.LENGTH_LONG).show();
-                new Thread(() -> {
-                    try {
-                        boolean ok = LocalWakeEngine.train(this, phrase, 3000);
-                        runOnUiThread(() -> {
-                            Toast.makeText(this, ok ? "Wake word trained: " + phrase : "Training failed", Toast.LENGTH_LONG).show();
-                            if (ok) rbWakeCustomField.setChecked(true);
-                        });
-                    } catch (Throwable t) {
-                        runOnUiThread(() -> Toast.makeText(this, "Training error: " + t.getMessage(), Toast.LENGTH_LONG).show());
-                    }
-                }).start();
+                showLiveWakeTraining(phrase);
             })
             .setNegativeButton("CLEAR", (d, w) -> { LocalWakeEngine.clear(this); Toast.makeText(this, "Custom wake cleared", Toast.LENGTH_SHORT).show(); })
             .setNeutralButton("CANCEL", null).show();
+    }
+
+    private void showLiveWakeTraining(final String phrase) {
+        final TextView liveTv = new TextView(this);
+        liveTv.setText("Ready. Say the phrase for 3 seconds.");
+        liveTv.setTextColor(0xFFFFFFFF);
+        ProgressBar pb = new ProgressBar(this);
+        LinearLayout lv = new LinearLayout(this);
+        lv.setOrientation(LinearLayout.VERTICAL);
+        lv.addView(pb, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        lv.addView(liveTv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        final AlertDialog[] dlgBox = new AlertDialog[1];
+        dlgBox[0] = new AlertDialog.Builder(this)
+            .setTitle("Training: " + phrase)
+            .setMessage("Live feedback while the phrase is captured")
+            .setView(lv)
+            .setPositiveButton("ABORT", (d,w) -> { LocalWakeEngine.setTrainingListener(null); dlgBox[0].dismiss(); })
+            .setNegativeButton("CANCEL", null)
+            .show();
+        final Runnable updater = () -> runOnUiThread(() -> {
+            liveTv.setText("Listening... amplitude " + (int)(LocalWakeEngine.getLastTrainingAmplitude() * 32767));
+        });
+        LocalWakeEngine.setTrainingListener(updater);
+        new Thread(() -> {
+            boolean ok = false;
+            try { ok = LocalWakeEngine.train(this, phrase, 3000); } catch (Throwable t) {}
+            final boolean okFinal = ok;
+            final String phraseFinal = phrase;
+            runOnUiThread(() -> {
+                LocalWakeEngine.setTrainingListener(null);
+                dlgBox[0].dismiss();
+                Toast.makeText(this, okFinal ? "Wake word trained: " + phraseFinal : "Training failed", Toast.LENGTH_LONG).show();
+                if (okFinal) rbWakeCustomField.setChecked(true);
+            });
+        }).start();
     }
 
     private void showPrivacyDialog() {

@@ -91,6 +91,9 @@ public class MainActivity extends Activity {
         RootShell.init(this);
         buildCyberpunkHud();
         requestNeededPermissions();
+        if (!SetupWizardActivity.isSetupDone(this)) {
+            startActivity(new Intent(this, SetupWizardActivity.class));
+        }
 
         new Thread(() -> {
             String priv = RootShell.getActivePrivilegeMode();
@@ -529,10 +532,43 @@ public class MainActivity extends Activity {
 
         new Thread(() -> {
             String offline = RootShell.tryOfflineCommand(this, text);
+            if (offline == null) {
+                offline = PluginEngine.handleCommand(this, text);
+                if (offline == null) offline = SmartHomeBridge.handleCommand(this, text);
+                if (offline == null) offline = CalendarBridge.handleCommand(this, text);
+                if (offline == null) offline = MemoryPlus.handleCommand(this, text);
+                if (offline == null) offline = Journal.handleCommand(this, text);
+                if (offline == null) offline = RoutineEngine.handleCommand(this, text);
+                if (offline == null) offline = NotificationBridge.handleCommand(this, text);
+                if (offline == null) offline = MediaControl.handleCommand(this, text);
+                if (offline == null) offline = ScreenReaderVoice.handleCommand(this, text);
+                if (offline == null) offline = TranslationEngine.handleCommand(this, text);
+                if (offline == null) offline = EmergencyBridge.handleCommand(this, text);
+                if (offline == null) offline = LocationRoutines.handleCommand(this, text);
+                if (offline == null) offline = BtDeviceRoutines.handleCommand(this, text);
+                if (offline == null) offline = Briefings.handleCommand(this, text);
+                if (offline == null) offline = AppLock.handleCommand(this, text);
+                if (offline == null) offline = VoiceSettingsParser.handleCommand(this, text);
+            }
             if (offline != null) {
+                if (offline.startsWith("OPEN_URL:")) {
+                    String url = offline.substring("OPEN_URL:".length());
+                    try {
+                        Intent bi = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url));
+                        bi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(bi);
+                        offline = "Opening that now, Sir.";
+                    } catch (Throwable t) { offline = "Cannot open: " + url; }
+                } else if (offline.startsWith("CONFIRM_EMERGENCY:")) {
+                    offline = "Emergency ready. Say CONFIRM EMERGENCY to send, or CANCEL.";
+                } else if (offline.equals("HIDE_PAPY")) {
+                    offline = "Papy hidden, Sir.";
+                }
+                final String reply = offline;
+                MemoryPlus.learn(this, text, reply);
                 runOnUiThread(() -> {
-                    appendLog("PapyJARVIS-Al-Android", offline, "#7CFF9B");
-                    speakIfEnabled(offline);
+                    appendLog("PapyJARVIS-Al-Android", reply, "#7CFF9B");
+                    speakIfEnabled(reply);
                     reactorView.setState(ArcReactorView.State.STANDBY);
                     stateLabel.setText("BIO-CORE ONLINE // TAP THE SEED TO SPEAK");
                 });
@@ -540,6 +576,7 @@ public class MainActivity extends Activity {
             }
 
             GeminiBrain.BrainResponse resp = GeminiBrain.ask(this, text);
+            MemoryPlus.learn(this, text, resp.reply);
             if (resp.isAgentMode) {
                 String goal = (resp.agentGoal != null && !resp.agentGoal.isEmpty()) ? resp.agentGoal : text;
                 runOnUiThread(() -> {
