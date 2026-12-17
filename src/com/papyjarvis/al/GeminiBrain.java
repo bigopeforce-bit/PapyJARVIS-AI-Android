@@ -114,23 +114,44 @@ public final class GeminiBrain {
 
             String text = null;
             String err = null;
+            String usedProvider = provider;
             try {
                 text = callProvider(ctx, provider, apiKey, model, PapyJarvisPrefs.getCustomBaseUrl(ctx), history);
             } catch (Exception ex) {
                 err = ex.getMessage();
             }
 
-            if (text == null && !PapyJarvisPrefs.isNoKeyProvider(provider) && PapyJarvisPrefs.isAutoFallbackFree(ctx)) {
-                try {
-                    String freeModel = PapyJarvisPrefs.getProviderModel(ctx, PapyJarvisPrefs.AI_FREE);
-                    text = callProvider(ctx, PapyJarvisPrefs.AI_FREE, "", freeModel, "", history);
-                } catch (Exception freeEx) {
-                    err = (err != null ? err + " | Free fallback: " : "") + freeEx.getMessage();
+            // Auto-fallback chain on errors/rate limits
+            if (text == null) {
+                String[] chain = new String[]{PapyJarvisPrefs.AI_KILO_FREE, PapyJarvisPrefs.AI_FREE};
+                for (String fb : chain) {
+                    if (fb.equals(provider)) continue;
+                    try {
+                        String fbModel = PapyJarvisPrefs.getProviderModel(ctx, fb);
+                        text = callProvider(ctx, fb, "", fbModel, "", history);
+                        if (text != null && !text.trim().isEmpty()) {
+                            usedProvider = fb;
+                            String errLow = err == null ? "" : err.toLowerCase(Locale.ROOT);
+                            if (errLow.contains("429") || errLow.contains("rate") || errLow.contains("402") || errLow.contains("limit")) {
+                                PapyJarvisPrefs.appendActionLog(ctx, "AI fallback: rate-limited, switched to " + PapyJarvisPrefs.getProviderLabel(fb));
+                            } else {
+                                PapyJarvisPrefs.appendActionLog(ctx, "AI fallback: switched to " + PapyJarvisPrefs.getProviderLabel(fb));
+                            }
+                            break;
+                        }
+                    } catch (Exception freeEx) {
+                        err = (err != null ? err + " | " : "") + PapyJarvisPrefs.getProviderLabel(fb) + ": " + freeEx.getMessage();
+                    }
                 }
             }
 
             if (text == null) {
-                return new BrainResponse("Neural link error: " + (err != null ? err : "Unknown failure"), new ArrayList<>(), false);
+                String msg = err != null ? err : "Unknown failure";
+                String low = msg.toLowerCase(Locale.ROOT);
+                if (low.contains("429") || low.contains("rate") || low.contains("402") || low.contains("limit")) {
+                    return new BrainResponse("AI rate limited, Sir. I tried fallback providers but none responded. Please retry in a moment. (" + compactErr(msg) + ")", new ArrayList<>(), false);
+                }
+                return new BrainResponse("Neural link error: " + compactErr(msg), new ArrayList<>(), false);
             }
 
             history.add(new ChatTurn("assistant", text));
@@ -343,6 +364,13 @@ public final class GeminiBrain {
             os.write(body.getBytes(StandardCharsets.UTF_8));
         }
         return readHttp(conn);
+    }
+
+    private static String compactErr(String msg) {
+        if (msg == null) return "unknown";
+        msg = msg.replaceAll("\\s+", " ").trim();
+        if (msg.length() > 220) msg = msg.substring(0, 220) + "...";
+        return msg;
     }
 
     private static HttpResult readHttp(HttpURLConnection conn) throws Exception {

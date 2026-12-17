@@ -7,6 +7,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
@@ -31,6 +32,11 @@ import java.util.List;
 import java.util.Locale;
 
 public class SettingsActivity extends Activity {
+    private static final int REQ_NOTIF = 101;
+    private static final int REQ_MIC = 102;
+    private RadioButton rbWakeFastField, rbWakeSpeechField;
+    private Switch wakeHapticField, wakeBeepField;
+    private EditText quickActionsEtField, routineMorningEtField, routineNightEtField, routineWifiEtField;
 
     private EditText apiKeyEt, modelEt, callNameEt, pinEt, phraseEt, customUrlEt, wakeWordEt, uiLangEt;
     private RadioGroup voiceGroup, engineGroup, pitchGroup, langGroup, wakeGroup, doubleTapGroup, execGroup;
@@ -208,6 +214,36 @@ public class SettingsActivity extends Activity {
         Button doctorBtn = makeActionBtn("RUN ANDRODIVE DOCTOR & BENCH", "#2A16352B", "#A7F3D0", "#A7F3D0");
         doctorBtn.setOnClickListener(v -> showAndroDiveDoctorDialog());
         cAndroDive.addView(doctorBtn, btnLp(dp(10)));
+
+        // Card 1.7: Reliability & Routines
+        LinearLayout cRel = makeCard(root, "RELIABILITY & ROUTINES");
+        addSubLabel(cRel, "Wake Engine");
+        RadioGroup wakeEngineGroup = new RadioGroup(this);
+        rbWakeFastField = makeRadio("Fast Wake (lower delay, more battery)");
+        rbWakeSpeechField = makeRadio("Standard Wake (SpeechRecognizer)");
+        wakeEngineGroup.addView(rbWakeFastField);
+        wakeEngineGroup.addView(rbWakeSpeechField);
+        cRel.addView(wakeEngineGroup);
+        String we = PapyJarvisPrefs.getWakeEngine(this);
+        if (PapyJarvisPrefs.WAKE_ENGINE_SPEECH.equals(we)) rbWakeSpeechField.setChecked(true); else rbWakeFastField.setChecked(true);
+
+        wakeHapticField = addSwitch(cRel, "Vibrate on wake word", PapyJarvisPrefs.isWakeHapticEnabled(this));
+        wakeBeepField = addSwitch(cRel, "Beep on wake word", PapyJarvisPrefs.isWakeBeepEnabled(this));
+        addSubLabel(cRel, "Quick Actions (| separated, shown on HUD)");
+        quickActionsEtField = addField(cRel, "Quick Actions", PapyJarvisPrefs.getQuickActions(this), false);
+        addSubLabel(cRel, "Morning Routine Command");
+        routineMorningEtField = addField(cRel, "Morning Routine", PapyJarvisPrefs.getRoutineMorning(this), false);
+        addSubLabel(cRel, "Night Routine Command");
+        routineNightEtField = addField(cRel, "Night Routine", PapyJarvisPrefs.getRoutineNight(this), false);
+        addSubLabel(cRel, "Wi-Fi Connected Routine (optional command)");
+        routineWifiEtField = addField(cRel, "Wi-Fi Routine", PapyJarvisPrefs.getRoutineWifi(this), false);
+
+        Button diagBtn = makeActionBtn("RUN DIAGNOSTICS / HEALTH CHECK", glassTheme ? "#2A16352B" : "#10241B", "#7CFF9B", "#A7F3D0");
+        diagBtn.setOnClickListener(v -> showDiagnosticsDialog());
+        cRel.addView(diagBtn, btnLp(dp(10)));
+        Button logBtn = makeActionBtn("VIEW ACTION LOG", glassTheme ? "#2A16352B" : "#10241B", "#FDE68A", "#FDE68A");
+        logBtn.setOnClickListener(v -> showActionLogDialog());
+        cRel.addView(logBtn, btnLp(dp(8)));
 
         // Card 1.9: Appearance
         LinearLayout cAppearance = makeCard(root, "APPEARANCE");
@@ -655,6 +691,13 @@ public class SettingsActivity extends Activity {
         else AndroDiveMcpServer.stop();
 
         PapyJarvisPrefs.setAppearanceTheme(this, rbThemeSolid.isChecked() ? PapyJarvisPrefs.THEME_SOLID : PapyJarvisPrefs.THEME_GLASS);
+        PapyJarvisPrefs.setWakeEngine(this, rbWakeSpeechField.isChecked() ? PapyJarvisPrefs.WAKE_ENGINE_SPEECH : PapyJarvisPrefs.WAKE_ENGINE_FAST);
+        PapyJarvisPrefs.setWakeHapticEnabled(this, wakeHapticField.isChecked());
+        PapyJarvisPrefs.setWakeBeepEnabled(this, wakeBeepField.isChecked());
+        PapyJarvisPrefs.setQuickActions(this, quickActionsEtField.getText().toString());
+        PapyJarvisPrefs.setRoutineMorning(this, routineMorningEtField.getText().toString());
+        PapyJarvisPrefs.setRoutineNight(this, routineNightEtField.getText().toString());
+        PapyJarvisPrefs.setRoutineWifi(this, routineWifiEtField.getText().toString());
 
         if (orbSwitch.isChecked() && !Settings.canDrawOverlays(this)) {
             startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
@@ -722,6 +765,52 @@ public class SettingsActivity extends Activity {
         }).start();
     }
 
+
+    private void showDiagnosticsDialog() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Mic permission: ").append(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED ? "OK" : "MISSING").append("\n");
+        sb.append("Overlay permission: ").append(Settings.canDrawOverlays(this) ? "OK" : "MISSING").append("\n");
+        sb.append("Notifications: ").append((Build.VERSION.SDK_INT < 33 || checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) ? "OK" : "MISSING").append("\n");
+        sb.append("Wake mode: ").append(PapyJarvisPrefs.getWakeMode(this)).append("\n");
+        sb.append("Wake engine: ").append(PapyJarvisPrefs.getWakeEngine(this)).append("\n");
+        sb.append("Wake word: ").append(PapyJarvisPrefs.getWakeWord(this)).append("\n");
+        sb.append("Speech recognizer: ").append(android.speech.SpeechRecognizer.isRecognitionAvailable(this) ? "OK" : "MISSING").append("\n");
+        sb.append("AI provider: ").append(PapyJarvisPrefs.getProviderLabel(PapyJarvisPrefs.getAiProvider(this))).append("\n");
+        sb.append("Accessibility: ").append(isAccessibilityServiceEnabled() ? "ON" : "OFF").append("\n");
+        sb.append("ADB/Root: ").append(AdbBridge.isAdbReady(this) ? "ADB ready" : "ADB not ready").append("\n");
+        sb.append("Battery optimizations: check system settings if wake stops.\n");
+        new AlertDialog.Builder(this).setTitle("Diagnostics / Health Check").setMessage(sb.toString()).setPositiveButton("OK", null).show();
+    }
+
+    private boolean isAccessibilityServiceEnabled() {
+        try {
+            android.content.ComponentName expected = new android.content.ComponentName(this, PapyJarvisAccessibilityService.class);
+            String enabled = android.provider.Settings.Secure.getString(getContentResolver(), android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            if (enabled == null) return false;
+            for (String part : enabled.split(":")) {
+                android.content.ComponentName cn = android.content.ComponentName.unflattenFromString(part);
+                if (cn != null && cn.equals(expected)) return true;
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    private void showActionLogDialog() {
+        String log = PapyJarvisPrefs.getActionLog(this);
+        if (log == null || log.trim().isEmpty()) log = "No actions logged yet.";
+        TextView tv = new TextView(this);
+        tv.setText(log);
+        tv.setTextColor(Color.parseColor("#A7F3D0"));
+        tv.setTextSize(11f);
+        tv.setTypeface(Typeface.MONOSPACE);
+        tv.setPadding(dp(16), dp(12), dp(16), dp(12));
+        tv.setTextIsSelectable(true);
+        ScrollView sv = new ScrollView(this); sv.addView(tv);
+        new AlertDialog.Builder(this).setTitle("Action Log").setView(sv)
+            .setPositiveButton("CLOSE", null)
+            .setNegativeButton("CLEAR", (d,w) -> { PapyJarvisPrefs.clearActionLog(this); Toast.makeText(this,"Log cleared",Toast.LENGTH_SHORT).show(); })
+            .show();
+    }
     private void showAdbSetupDialog() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);

@@ -20,6 +20,10 @@ import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -70,6 +74,20 @@ public class PapyJarvisService extends Service {
     private View agentBannerView;
     private TextView agentBannerText;
     private final Runnable hidePillRunnable = this::hideStatusPill;
+    private ToneGenerator toneGen;
+
+    private void playWakeCue() {
+        try {
+            if (PapyJarvisPrefs.isWakeHapticEnabled(this)) {
+                Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+                if (v != null) v.vibrate(VibrationEffect.createOneShot(80, VibrationEffect.DEFAULT_AMPLITUDE));
+            }
+            if (PapyJarvisPrefs.isWakeBeepEnabled(this)) {
+                if (toneGen == null) toneGen = new ToneGenerator(AudioManager.STREAM_MUSIC, 70);
+                toneGen.startTone(ToneGenerator.TONE_PROP_ACK, 120);
+            }
+        } catch (Throwable ignored) {}
+    }
 
     @Override
     public void onCreate() {
@@ -203,7 +221,7 @@ public class PapyJarvisService extends Service {
                 return;
             }
             if (PapyJarvisPrefs.WAKE_SCREEN_ON.equals(mode) && powerManager != null && !powerManager.isInteractive()) {
-                scheduleNextListen(1500);
+                scheduleNextListen(PapyJarvisPrefs.WAKE_ENGINE_FAST.equals(PapyJarvisPrefs.getWakeEngine(PapyJarvisService.this)) ? 700 : 1500);
                 return;
             }
         }
@@ -254,7 +272,7 @@ public class PapyJarvisService extends Service {
                         awaitingCommandAfterWake = false;
                         showStatusPill("Didn't catch that. Say \"Hey Papy\" again.", "#FFB020", 2500);
                     }
-                    scheduleNextListen(error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ? 1200 : 700);
+                    scheduleNextListen(error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ? 700 : (PapyJarvisPrefs.WAKE_ENGINE_FAST.equals(PapyJarvisPrefs.getWakeEngine(PapyJarvisService.this)) ? 250 : 700));
                 }
 
                 @Override
@@ -330,11 +348,12 @@ public class PapyJarvisService extends Service {
             String rem = extractAfterWakeWord(lower);
             if (rem != null && rem.isEmpty()) {
                 awaitingCommandAfterWake = true;
+                playWakeCue();
                 speak("Yes, Sir.");
                 emitEvent("PAPYJARVIS", "Yes, Sir.");
                 showStatusPill("Yes, Sir. Listening...", "#7CFF9B", 0);
                 setOrbColor("#00FF9D");
-                scheduleNextListen(900);
+                scheduleNextListen(PapyJarvisPrefs.WAKE_ENGINE_FAST.equals(PapyJarvisPrefs.getWakeEngine(PapyJarvisService.this)) ? 450 : 900);
                 return;
             }
             if (cmd.isEmpty()) { scheduleNextListen(500); return; }
@@ -342,7 +361,7 @@ public class PapyJarvisService extends Service {
             showStatusPill("You said: " + cmd, "#38BDF8", 0);
             setOrbColor("#38BDF8");
             processCommandInBackground(cmd, false);
-            scheduleNextListen(1500);
+            scheduleNextListen(PapyJarvisPrefs.WAKE_ENGINE_FAST.equals(PapyJarvisPrefs.getWakeEngine(PapyJarvisService.this)) ? 700 : 1500);
             return;
         }
 
@@ -350,22 +369,23 @@ public class PapyJarvisService extends Service {
         if (remainder != null) {
             if (remainder.isEmpty()) {
                 awaitingCommandAfterWake = true;
+                playWakeCue();
                 speak("Yes, Sir.");
                 emitEvent("WAKE", "Wake word detected");
                 emitEvent("PAPYJARVIS", "Yes, Sir.");
                 showStatusPill("Yes, Sir. Listening...", "#7CFF9B", 0);
                 setOrbColor("#00FF9D");
-                scheduleNextListen(900);
+                scheduleNextListen(PapyJarvisPrefs.WAKE_ENGINE_FAST.equals(PapyJarvisPrefs.getWakeEngine(PapyJarvisService.this)) ? 450 : 900);
             } else {
                 emitEvent("USER", remainder);
                 showStatusPill("You said: " + remainder, "#38BDF8", 0);
                 setOrbColor("#38BDF8");
                 processCommandInBackground(remainder, false);
-                scheduleNextListen(1500);
+                scheduleNextListen(PapyJarvisPrefs.WAKE_ENGINE_FAST.equals(PapyJarvisPrefs.getWakeEngine(PapyJarvisService.this)) ? 700 : 1500);
             }
         } else {
             // no wake word; keep listening quietly
-            scheduleNextListen(350);
+            scheduleNextListen(PapyJarvisPrefs.WAKE_ENGINE_FAST.equals(PapyJarvisPrefs.getWakeEngine(PapyJarvisService.this)) ? 180 : 400);
         }
     }
 
@@ -417,13 +437,14 @@ public class PapyJarvisService extends Service {
 
     private void processCommandInBackground(String cmdText, boolean fromOverlay) {
         new Thread(() -> {
+            PapyJarvisPrefs.appendActionLog(this, "CMD: " + cmdText);
             String langCmd = PapyJarvisPrefs.parseLanguageCommand(cmdText);
             if (langCmd != null) {
                 PapyJarvisPrefs.setUiLang(this, langCmd);
                 PapyJarvisPrefs.setVoiceLang(this, langCmd);
                 emitEvent("SYSTEM", "Language set to " + langCmd);
                 speak("Language set to " + langCmd + ".");
-                scheduleNextListen(1500);
+                scheduleNextListen(PapyJarvisPrefs.WAKE_ENGINE_FAST.equals(PapyJarvisPrefs.getWakeEngine(PapyJarvisService.this)) ? 700 : 1500);
                 return;
             }
             String offline = RootShell.tryOfflineCommand(this, cmdText);
@@ -438,6 +459,7 @@ public class PapyJarvisService extends Service {
                 return;
             }
             GeminiBrain.BrainResponse resp = GeminiBrain.ask(this, cmdText);
+            PapyJarvisPrefs.appendActionLog(this, "REPLY: " + (resp.reply == null ? "" : resp.reply));
             if (resp.isAgentMode) {
                 String goal = (resp.agentGoal != null && !resp.agentGoal.isEmpty()) ? resp.agentGoal : cmdText;
                 if (PapyJarvisPrefs.isVoiceReplyEnabled(this) && !resp.reply.isEmpty()) speak(resp.reply);

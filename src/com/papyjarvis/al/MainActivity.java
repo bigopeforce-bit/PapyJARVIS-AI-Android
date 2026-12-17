@@ -12,6 +12,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
+import android.provider.Settings;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -233,39 +234,22 @@ public class MainActivity extends Activity {
 
         LinearLayout chipRow = new LinearLayout(this);
         chipRow.setOrientation(LinearLayout.HORIZONTAL);
-        addChip(chipRow, "BRIEF", () -> {
-            appendLog("YOU", "Daily Briefing", "#A7F3D0");
-            reactorView.setState(ArcReactorView.State.THINKING);
-            reactorView.setActiveNode("TOOLS");
-            stateLabel.setText("GENERATING BRIEFING...");
-            new Thread(() -> {
-                String brief = GeminiBrain.generateBriefing(this);
-                runOnUiThread(() -> {
-                    appendLog("PapyJARVIS-Al-Android", brief, "#7CFF9B");
-                    speakIfEnabled(brief);
-                    reactorView.setState(ArcReactorView.State.STANDBY);
-                    stateLabel.setText("BIO-CORE ONLINE // TAP THE SEED TO SPEAK");
-                });
-            }).start();
-        });
-        addChip(chipRow, "NEWS", () -> submitCommand("Search latest top world and tech news today"));
-        addChip(chipRow, "WEATHER", () -> submitCommand("What is the weather right now?"));
-        addChip(chipRow, "MEM", () -> appendLog("MEMORY", PapyJarvisMemory.getSummary(this), "#FDE68A"));
-        addChip(chipRow, "BOOST", () -> {
-            appendLog("ROOT $", "am kill-all && drop_caches", "#7CFF9B");
-            new Thread(() -> {
-                RootShell.exec("am kill-all && sync && echo 3 > /proc/sys/vm/drop_caches", 5000);
-                runOnUiThread(() -> {
-                    appendLog("PapyJARVIS-Al-Android", "Background memory optimized.", "#7CFF9B");
-                    speakIfEnabled("Background memory optimized.");
-                });
-            }).start();
-        });
-        addChip(chipRow, "SYS CHECK", () -> submitCommand("battery status"));
-        addChip(chipRow, "WIFI ON", () -> submitCommand("wifi on"));
-        addChip(chipRow, "WIFI OFF", () -> submitCommand("wifi off"));
-        addChip(chipRow, "TORCH ON", () -> submitCommand("torch on"));
-        addChip(chipRow, "TORCH OFF", () -> submitCommand("torch off"));
+        String qa = PapyJarvisPrefs.getQuickActions(this);
+        String[] chips = qa.split("\\|");
+        boolean had = false;
+        for (String raw : chips) {
+            final String label = raw == null ? "" : raw.trim();
+            if (label.isEmpty()) continue;
+            had = true;
+            addChip(chipRow, label.toUpperCase(Locale.ROOT), () -> runQuickAction(label));
+        }
+        if (!had) {
+            addChip(chipRow, "BRIEF", () -> runQuickAction("BRIEF"));
+        }
+        addChip(chipRow, "MORNING", () -> runQuickAction("MORNING ROUTINE"));
+        addChip(chipRow, "NIGHT", () -> runQuickAction("NIGHT ROUTINE"));
+        addChip(chipRow, "DIAG", () -> showDiagnostics());
+        addChip(chipRow, "LOG", () -> showActionLog());
         addChip(chipRow, "CLEAR", () -> {
             chatContainer.removeAllViews();
             GeminiBrain.clearHistory();
@@ -358,6 +342,64 @@ public class MainActivity extends Activity {
         setContentView(root);
     }
 
+
+    private void runQuickAction(String label) {
+        String l = label.trim().toUpperCase(Locale.ROOT);
+        if (l.equals("BRIEF") || l.equals("BRIEFING")) {
+            appendLog("YOU", "Daily Briefing", "#A7F3D0");
+            reactorView.setState(ArcReactorView.State.THINKING);
+            reactorView.setActiveNode("TOOLS");
+            stateLabel.setText("GENERATING BRIEFING...");
+            new Thread(() -> {
+                String brief = GeminiBrain.generateBriefing(this);
+                runOnUiThread(() -> {
+                    appendLog("PapyJARVIS-Al-Android", brief, "#7CFF9B");
+                    speakIfEnabled(brief);
+                    reactorView.setState(ArcReactorView.State.STANDBY);
+                    stateLabel.setText("BIO-CORE ONLINE // TAP THE SEED TO SPEAK");
+                });
+            }).start();
+            return;
+        }
+        if (l.equals("NEWS")) { submitCommand("Search latest top world and tech news today"); return; }
+        if (l.equals("WEATHER")) { submitCommand("What is the weather right now?"); return; }
+        if (l.equals("MEM") || l.equals("MEMORY")) { appendLog("MEMORY", PapyJarvisMemory.getSummary(this), "#FDE68A"); return; }
+        if (l.equals("BOOST")) {
+            appendLog("ROOT $", "am kill-all && drop_caches", "#7CFF9B");
+            new Thread(() -> {
+                RootShell.exec("am kill-all && sync && echo 3 > /proc/sys/vm/drop_caches", 5000);
+                runOnUiThread(() -> {
+                    appendLog("PapyJARVIS-Al-Android", "Background memory optimized.", "#7CFF9B");
+                    speakIfEnabled("Background memory optimized.");
+                });
+            }).start();
+            return;
+        }
+        if (l.equals("STATUS") || l.equals("SYS CHECK")) { submitCommand("battery status"); return; }
+        if (l.equals("MORNING ROUTINE") || l.equals("MORNING")) { submitCommand(PapyJarvisPrefs.getRoutineMorning(this)); return; }
+        if (l.equals("NIGHT ROUTINE") || l.equals("NIGHT")) { submitCommand(PapyJarvisPrefs.getRoutineNight(this)); return; }
+        submitCommand(label);
+    }
+
+    private void showDiagnostics() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Mic: ").append(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED ? "OK" : "MISSING").append("\n");
+        sb.append("Overlay: ").append(Settings.canDrawOverlays(this) ? "OK" : "MISSING").append("\n");
+        sb.append("Notifications: ").append((Build.VERSION.SDK_INT < 33 || checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) ? "OK" : "MISSING").append("\n");
+        sb.append("Wake: ").append(PapyJarvisPrefs.getWakeMode(this)).append(" / ").append(PapyJarvisPrefs.getWakeEngine(this)).append("\n");
+        sb.append("Wake word: ").append(PapyJarvisPrefs.getWakeWord(this)).append("\n");
+        sb.append("Speech: ").append(android.speech.SpeechRecognizer.isRecognitionAvailable(this) ? "OK" : "MISSING").append("\n");
+        sb.append("AI: ").append(PapyJarvisPrefs.getProviderLabel(PapyJarvisPrefs.getAiProvider(this))).append("\n");
+        sb.append("ADB/Root: ").append(AdbBridge.isAdbReady(this) ? "ADB ready" : "not ready").append("\n");
+        appendLog("DIAG", sb.toString().trim(), "#FDE68A");
+        speakIfEnabled("Diagnostics complete, Sir. Check the console.");
+    }
+
+    private void showActionLog() {
+        String log = PapyJarvisPrefs.getActionLog(this);
+        if (log == null || log.trim().isEmpty()) log = "No actions logged yet.";
+        appendLog("ACTION LOG", log.length() > 1200 ? log.substring(0, 1200) + "\n..." : log, "#D1FAE5");
+    }
     private TextView makeTelemetryCard(String text, String accentHex) {
         TextView tv = new TextView(this);
         tv.setText(text);

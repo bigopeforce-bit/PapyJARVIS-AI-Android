@@ -25,6 +25,9 @@ public final class PapyJarvisPrefs {
     public static final String THEME_GLASS = "GLASS";
     public static final String THEME_SOLID = "SOLID";
 
+    public static final String WAKE_ENGINE_SPEECH = "SPEECH";
+    public static final String WAKE_ENGINE_FAST = "FAST";
+
     public static final String AI_FREE = "FREE";
     public static final String AI_KILO_FREE = "KILO_FREE";
     public static final String AI_GEMINI = "GEMINI";
@@ -196,6 +199,53 @@ public final class PapyJarvisPrefs {
         String v = THEME_SOLID.equals(theme) ? THEME_SOLID : THEME_GLASS;
         prefs(ctx).edit().putString("appearance_theme", v).apply();
     }
+    public static String getWakeEngine(Context ctx) {
+        return prefs(ctx).getString("wake_engine", WAKE_ENGINE_FAST);
+    }
+    public static void setWakeEngine(Context ctx, String v) {
+        prefs(ctx).edit().putString("wake_engine", v == null ? WAKE_ENGINE_FAST : v).apply();
+    }
+
+    public static boolean isWakeHapticEnabled(Context ctx) { return prefs(ctx).getBoolean("wake_haptic", true); }
+    public static void setWakeHapticEnabled(Context ctx, boolean v) { prefs(ctx).edit().putBoolean("wake_haptic", v).apply(); }
+
+    public static boolean isWakeBeepEnabled(Context ctx) { return prefs(ctx).getBoolean("wake_beep", true); }
+    public static void setWakeBeepEnabled(Context ctx, boolean v) { prefs(ctx).edit().putBoolean("wake_beep", v).apply(); }
+
+    public static String getQuickActions(Context ctx) {
+        return prefs(ctx).getString("quick_actions", "BRIEF|NEWS|WEATHER|MEM|BOOST|STATUS|WIFI ON|WIFI OFF");
+    }
+    public static void setQuickActions(Context ctx, String v) {
+        prefs(ctx).edit().putString("quick_actions", v == null || v.trim().isEmpty() ? "BRIEF|NEWS|WEATHER|MEM|BOOST|STATUS|WIFI ON|WIFI OFF" : v.trim()).apply();
+    }
+
+    public static String getRoutineMorning(Context ctx) {
+        return prefs(ctx).getString("routine_morning", "Good morning briefing");
+    }
+    public static void setRoutineMorning(Context ctx, String v) { prefs(ctx).edit().putString("routine_morning", v==null?"":v.trim()).apply(); }
+
+    public static String getRoutineNight(Context ctx) {
+        return prefs(ctx).getString("routine_night", "battery status");
+    }
+    public static void setRoutineNight(Context ctx, String v) { prefs(ctx).edit().putString("routine_night", v==null?"":v.trim()).apply(); }
+
+    public static String getRoutineWifi(Context ctx) {
+        return prefs(ctx).getString("routine_wifi", "");
+    }
+    public static void setRoutineWifi(Context ctx, String v) { prefs(ctx).edit().putString("routine_wifi", v==null?"":v.trim()).apply(); }
+
+    public static String getActionLog(Context ctx) {
+        return prefs(ctx).getString("action_log", "");
+    }
+    public static void appendActionLog(Context ctx, String line) {
+        String old = getActionLog(ctx);
+        String ts = new java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.US).format(new java.util.Date());
+        String next = "["+ts+"] " + line + "\n" + old;
+        if (next.length() > 8000) next = next.substring(0, 8000);
+        prefs(ctx).edit().putString("action_log", next).apply();
+    }
+    public static void clearActionLog(Context ctx) { prefs(ctx).edit().putString("action_log","").apply(); }
+
 
     public static String getUnlockPin(Context ctx) {
         return prefs(ctx).getString("unlock_pin", "");

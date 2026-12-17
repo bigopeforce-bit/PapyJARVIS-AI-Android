@@ -256,6 +256,29 @@ public final class RootShell {
             exec("input keyevent 26", 3000);
             return "Screen locked, Sir.";
         }
+        if (lower.contains("morning routine") || lower.contains("good morning routine")) {
+            String w = WebTools.fetchWeather("");
+            Telemetry t = getTelemetry(ctx);
+            return "Morning routine, Sir. " + w + " Battery " + t.batteryPct + "%, RAM " + t.ramUsedMb + "/" + t.ramTotalMb + " MB.";
+        }
+        if (lower.contains("night routine") || lower.contains("bedtime routine")) {
+            Telemetry t = getTelemetry(ctx);
+            return "Night routine, Sir. Battery " + t.batteryPct + "%. " + (t.batteryPct < 25 ? "Consider charging." : "Power is fine.");
+        }
+        if (lower.startsWith("run routine ")) {
+            String name = lower.substring("run routine ".length()).trim();
+            if (name.contains("morning")) return tryOfflineCommand(ctx, "morning routine");
+            if (name.contains("night") || name.contains("bed")) return tryOfflineCommand(ctx, "night routine");
+        }
+        // custom quick routine commands saved in settings
+        String qa = PapyJarvisPrefs.getQuickActions(ctx);
+        if (qa != null && !qa.isEmpty()) {
+            // no-op: handled by UI mapping; keep for completeness
+        }
+        String wifiRoutine = PapyJarvisPrefs.getRoutineWifi(ctx);
+        if (wifiRoutine != null && !wifiRoutine.trim().isEmpty() && (lower.contains("wifi connected routine") || lower.contains("run wifi routine"))) {
+            return "Running Wi-Fi routine: " + wifiRoutine;
+        }
         return null;
     }
 
